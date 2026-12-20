@@ -77,6 +77,13 @@ namespace PromptShow.Core
         public int OscPort { get; set; } = 9095;
         public bool GamepadEnabled { get; set; } = true;
 
+        // ---------- Controladores (ShuttlePro, MIDI, templates) ----------
+        public bool ShuttleEnabled { get; set; } = true;
+        public bool MidiEnabled { get; set; }
+        public string MidiInput { get; set; } = "";
+        /// <summary>Device kind → name of the template in use.</summary>
+        public Dictionary<string, string> ActiveTemplates { get; set; } = new();
+
         // ---------- Voz ----------
         public bool VoiceEnabled { get; set; }
         public string VoiceLanguage { get; set; } = "pt";
@@ -150,6 +157,8 @@ namespace PromptShow.Core
         public void Validate()
         {
             SpeedPresets ??= new();
+            ActiveTemplates ??= new();
+            MidiInput ??= "";
             var def = new AppSettings().SpeedPresets;
             while (SpeedPresets.Count < 9) SpeedPresets.Add(def[SpeedPresets.Count]);
             if (SpeedPresets.Count > 9) SpeedPresets = SpeedPresets.Take(9).ToList();

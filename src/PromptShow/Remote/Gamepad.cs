@@ -4,11 +4,8 @@ using System.Runtime.InteropServices;
 namespace PromptShow.Remote
 {
     /// <summary>
-    /// Xbox-style controller (XInput) polled from the render loop. Mapping:
-    ///   A play/pause · B ecrã negro · X chave anterior · Y chave seguinte
-    ///   D-pad ← trás · → frente · ↑ mais depressa · ↓ mais devagar
-    ///   LB/RB recuar/avançar um ecrã · Start início · Back ao vivo
-    ///   Stick esquerdo (vertical) = rodar o texto à mão (jog)
+    /// Xbox-style controller (XInput) polled from the render loop. What each button does comes from the
+    /// active gamepad template (Controllers window); the left stick always jogs the text.
     /// </summary>
     public sealed class Gamepad
     {
@@ -48,8 +45,17 @@ namespace PromptShow.Remote
 
         public bool Connected { get; private set; }
 
-        /// <summary>Called every frame. <paramref name="send"/> runs a remote command; <paramref name="jog"/> gets px/s from the stick.</summary>
-        public void Poll(double dt, Action<RemoteCommand, double> send, Action<double> jog)
+        private static readonly (ushort mask, string id)[] Map =
+        {
+            (A, "A"), (B, "B"), (X, "X"), (Y, "Y"), (DPAD_LEFT, "Left"), (DPAD_RIGHT, "Right"), (DPAD_UP, "Up"), (DPAD_DOWN, "Down"),
+            (LB, "LB"), (RB, "RB"), (START, "Start"), (BACK, "Back"),
+        };
+
+        /// <summary>
+        /// Called every frame. <paramref name="pressed"/> gets the control id ("A", "Up", "LB"…) on press and returns
+        /// true when it may auto-repeat while held (speed up/down). <paramref name="jog"/> gets px/s from the left stick.
+        /// </summary>
+        public void Poll(double dt, Func<string, bool, bool> pressed, Action<double> jog)
         {
             if (!_available) return;
             // when nothing is plugged in, only look every ~1 s
@@ -73,28 +79,24 @@ namespace PromptShow.Remote
             Connected = true;
 
             ushort b = st.Gamepad.wButtons;
-            ushort pressed = (ushort)(b & ~_last);
+            ushort down = (ushort)(b & ~_last);
             _last = b;
 
-            if ((pressed & A) != 0) send(RemoteCommand.PlayPause, 0);
-            if ((pressed & B) != 0) send(RemoteCommand.Blackout, 0);
-            if ((pressed & X) != 0) send(RemoteCommand.MarkerPrev, 0);
-            if ((pressed & Y) != 0) send(RemoteCommand.MarkerNext, 0);
-            if ((pressed & DPAD_LEFT) != 0) send(RemoteCommand.Reverse, 0);
-            if ((pressed & DPAD_RIGHT) != 0) send(RemoteCommand.Forward, 0);
-            if ((pressed & LB) != 0) send(RemoteCommand.ScreenBack, 0);
-            if ((pressed & RB) != 0) send(RemoteCommand.ScreenForward, 0);
-            if ((pressed & START) != 0) send(RemoteCommand.Start, 0);
-            if ((pressed & BACK) != 0) send(RemoteCommand.Live, 0);
-
-            // speed up/down with auto-repeat while held
-            bool up = (b & DPAD_UP) != 0, down = (b & DPAD_DOWN) != 0;
-            if ((pressed & DPAD_UP) != 0) { send(RemoteCommand.Faster, 0); _repeat = 0.45; }
-            else if ((pressed & DPAD_DOWN) != 0) { send(RemoteCommand.Slower, 0); _repeat = 0.45; }
-            else if (up || down)
+            foreach (var (mask, id) in Map)
             {
-                _repeat -= dt;
-                if (_repeat <= 0) { send(up ? RemoteCommand.Faster : RemoteCommand.Slower, 0); _repeat = 0.08; }
+                if ((down & mask) == 0) continue;
+                if (pressed(id, false)) { _held = id; _heldMask = mask; _repeat = 0.45; }
+            }
+
+            // auto-repeat for repeatable actions while held
+            if (_held != null)
+            {
+                if ((b & _heldMask) == 0) _held = null;
+                else
+                {
+                    _repeat -= dt;
+                    if (_repeat <= 0) { pressed(_held, true); _repeat = 0.08; }
+                }
             }
 
             // analog jog on the left stick (dead zone 25 %)
@@ -105,5 +107,8 @@ namespace PromptShow.Remote
                 jog(-Math.Sign(y) * v * v * 900);
             }
         }
+
+        private string? _held;
+        private ushort _heldMask;
     }
 }

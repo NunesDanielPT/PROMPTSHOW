@@ -31,6 +31,7 @@ It is designed to be **fast to operate and hard to break**: one keypress jumps t
 | 🎙️ **Voice follow** | Press `F7`: the text follows the presenter's voice and stops when they stop. Recognition is offline (Vosk) and only listens for the script's words. The engine (~60 MB) is **downloaded only when you turn it on**, with a live download log. |
 | 🎓 **Guided introduction** | An illustrated walkthrough opens on first launch and can be reopened anytime from the **?** button. It ends with an example script that already has jump keys and a note. |
 | 📱 **Remote control** | A phone remote page on your local network, Companion over HTTP or OSC, and Xbox/XInput gamepads. |
+| 🎛️ **Controllers & templates** | vMix-style Controllers window: a drawing of your keyboard, Contour ShuttlePro v2 / ShuttleXpress, Xbox controller or MIDI device with each button's action printed on it. Click or press a button to change it, and keep as many templates as you like. |
 | 🛟 **Safe for live shows** | Live mode with a protected editor, countdown, blackout, clock and elapsed/remaining time. Autosave with crash recovery, and errors are logged instead of closing the app. |
 | 🔄 **Auto-update** | On startup PROMPTSHOW asks whether to install a new version. It never shows a dialog while you are live. |
 
@@ -49,6 +50,8 @@ Requirements: Windows 10/11 (64-bit). Everything else is optional:
 | NDI output | [NDI Runtime / NDI Tools](https://ndi.video) (free) |
 | Blackmagic output | Blackmagic Desktop Video 12 or newer |
 | Gamepad | Any XInput (Xbox-compatible) controller |
+| Jog/shuttle | Contour ShuttlePro v2, ShuttlePro, ShuttleXpress (no Contour driver needed) |
+| MIDI | Any MIDI controller (notes and CCs) |
 | Voice follow | A microphone. The Vosk engine and a Portuguese or English model (~60 MB) are downloaded from *Settings › Voice* when you enable it |
 
 ---
@@ -98,7 +101,18 @@ cursor  position/50
 
 **OSC** (UDP `9095`): send the same commands under `/promptshow/`, with numbers as arguments, for example `/promptshow/speed 3`, `/promptshow/marker 2` or `/promptshow/blackout 1`.
 
-**Gamepad:** `A` play/pause · `B` blackout · `X`/`Y` previous/next jump key · D-pad `←` `→` reverse/forward and `↑` `↓` speed · `LB`/`RB` one screen · `Start` top · `Back` live · left stick jogs the text by hand.
+**Gamepad:** by default `A` play/pause · `B` blackout · `X`/`Y` previous/next jump key · D-pad `←` `→` reverse/forward and `↑` `↓` speed · `LB`/`RB` one screen · `Start` top · `Back` live · left stick jogs the text by hand. Change any of it in **Controllers**.
+
+## 🎛️ Controllers
+
+Open **Controllers** at the top of the window. Pick a device on the left and you get a picture of it with what every button does written on top:
+
+- **Keyboard**: a full keyboard showing each key's action alone, with Shift and with Ctrl.
+- **ShuttlePro v2 / ShuttleXpress**: all buttons, plus the shuttle ring (hold to run at variable speed and direction, let go to stop) and the jog wheel (line by line or fine speed).
+- **Xbox controller**: every button and the D-pad.
+- **MIDI**: press a pad or knob and it appears; give it an action.
+
+Click a button on the drawing, or simply press it on the device, then choose the action on the right. Each device ships with presets (for example *ShuttlePro v2 — prompter* and *ShuttlePro v2 — jump keys*). Edit one, **Save as new…**, keep several templates, and switch with **Use this one**. Templates can be exported and imported as `.json` to take them to another machine.
 
 ---
 

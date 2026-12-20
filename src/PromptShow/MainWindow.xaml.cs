@@ -15,6 +15,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using PromptShow.Controllers;
 using PromptShow.Core;
 using PromptShow.Dialogs;
 using PromptShow.Engine;
@@ -56,7 +57,7 @@ namespace PromptShow
         private readonly List<Button> _presetButtons = new();
         private readonly HttpControlServer _http;
         private readonly OscServer _osc;
-        private readonly Gamepad _gamepad = new();
+        private readonly ControllerHub _hub;
         private volatile string _stateJson = "{}";
         private readonly VoiceFollower _voice = new();
         private readonly ScriptAligner _aligner = new();
@@ -81,6 +82,7 @@ namespace PromptShow
             _outputs = new OutputManager(_preview, e => HandleKey(e, true));
             _http = new HttpControlServer(this);
             _osc = new OscServer(this);
+            _hub = new ControllerHub(Dispatcher);
 
             PreviewHost.Content = _preview;
             MarkersList.ItemsSource = _markers;
@@ -238,6 +240,7 @@ namespace PromptShow
             _http.Stop();
             _osc.Stop();
             _voice.Stop();
+            _hub.Dispose();
             SettingsStore.Save(_s);
             try { File.Delete(ProjectFile.LockPath); } catch { }
         }
@@ -260,6 +263,7 @@ namespace PromptShow
             EditorHost.Background = bg;
             _autosaveTimer.Interval = TimeSpan.FromSeconds(_s.AutosaveSeconds);
             ApplyRemote();
+            _hub.Apply(_s);
 
             for (int i = 0; i < _presetButtons.Count; i++)
                 _presetButtons[i].ToolTip = Loc.L($"Velocidade {i + 1}: {_s.SpeedForPreset(i + 1):0} px/s  (tecla {i + 1} ou Num {i + 1})", $"Speed {i + 1}: {_s.SpeedForPreset(i + 1):0} px/s  (key {i + 1} or Num {i + 1})");
@@ -270,6 +274,18 @@ namespace PromptShow
                 SyncDocument();
                 _outputs.ApplySettings(_s, CloneForOutput, _engine.Position);
             }
+        }
+
+        private void Controllers_Click(object sender, RoutedEventArgs e)
+        {
+            var dlg = new ControllersWindow(_s, _hub) { Owner = this };
+            dlg.Applied += () =>
+            {
+                SettingsStore.Save(_s);
+                ApplySettings();
+                ShowStatus(Loc.L("Controladores atualizados.", "Controllers updated."));
+            };
+            dlg.ShowDialog();
         }
 
         private void Settings_Click(object sender, RoutedEventArgs e)
@@ -319,11 +335,8 @@ namespace PromptShow
                 else _preview.ShowCountdown((int)Math.Ceiling(_countdown));
             }
 
-            if (_s.GamepadEnabled)
-            {
-                try { _gamepad.Poll(dt, ExecuteRemote, v => _engine.Nudge(v * dt)); }
-                catch (Exception ex) { Log.Error("Gamepad", ex); _s.GamepadEnabled = false; }
-            }
+            try { _hub.Tick(dt, _s, _engine, ExecuteRemote); }
+            catch (Exception ex) { Log.Error("Controllers", ex); }
 
             if (_voiceOn && _voiceTarget.HasValue)
             {
@@ -1490,7 +1503,7 @@ namespace PromptShow
                 var ips = RemoteCommandParser.LocalAddresses();
                 var http = _http.Error ?? "http://" + (ips.FirstOrDefault() ?? "localhost") + ":" + _s.HttpPort;
                 var osc = _osc.Error ?? "OSC UDP " + _s.OscPort;
-                return Loc.L($"Telemóvel/Companion: {http}   ·   {osc}", $"Phone/Companion: {http}   ·   {osc}") + (_gamepad.Connected ? Loc.L("   ·   Comando ligado", "   ·   Gamepad connected") : "");
+                return Loc.L($"Telemóvel/Companion: {http}   ·   {osc}", $"Phone/Companion: {http}   ·   {osc}") + (_hub.GamepadConnected ? Loc.L("   ·   Comando ligado", "   ·   Gamepad connected") : "") + (_hub.ShuttleKind is DeviceKind sk ? "   ·   " + ControllerCatalog.DeviceName(sk) : "") + (_hub.MidiConnected ? "   ·   MIDI" : "");
             }
         }
 

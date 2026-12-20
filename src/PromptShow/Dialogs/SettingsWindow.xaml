@@ -325,7 +325,7 @@
 
                     <TextBlock Text="COMANDO DE JOGOS (XBOX / XINPUT)" Style="{StaticResource SectionTitle}"/>
                     <CheckBox Content="Usar comando de jogos" IsChecked="{Binding GamepadEnabled}"/>
-                    <TextBlock Style="{StaticResource Hint}" Text="A = play/pausa · B = ecrã negro · X / Y = chave anterior / seguinte · ← → = trás / frente · ↑ ↓ = velocidade · LB / RB = recuar / avançar um ecrã · Start = início · Back = ao vivo · stick esquerdo = rodar o texto à mão."/>
+                    <TextBlock Style="{StaticResource Hint}" Text="O que cada botão faz escolhe-se na janela Controladores (botão no topo), onde também estão o ShuttlePro, o ShuttleXpress e o MIDI, com templates."/>
                 </StackPanel>
             </ScrollViewer>
 
