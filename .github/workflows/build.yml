@@ -1,5 +1,9 @@
 name: Build
 
+# Release flow: bump <Version> in src/PromptShow/PromptShow.csproj and push to main.
+# If no release v<Version> exists yet, this workflow builds the installer and publishes the release.
+# PROMPTSHOW (auto-update) and ShowKit both pick it up from releases/latest.
+
 on:
   push:
     branches: [ main ]
@@ -23,9 +27,21 @@ jobs:
       - name: Version
         id: ver
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if ("${{ github.ref }}" -like "refs/tags/v*") { $v = "${{ github.ref_name }}".TrimStart('v') } else { $v = "0.0.0" }
+          [xml]$proj = Get-Content src/PromptShow/PromptShow.csproj
+          $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          if ("${{ github.ref }}" -like "refs/tags/v*") { $v = "${{ github.ref_name }}".TrimStart('v') }
+          $release = "false"
+          if ("${{ github.event_name }}" -eq "push") {
+            gh release view "v$v" --repo "${{ github.repository }}" *> $null
+            if ($LASTEXITCODE -ne 0) { $release = "true" }
+          }
+          $global:LASTEXITCODE = 0
           "version=$v" >> $env:GITHUB_OUTPUT
+          "release=$release" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v  release=$release"
 
       - name: Publish
         run: dotnet publish src/PromptShow/PromptShow.csproj -c Release -r win-x64 --self-contained true -p:Version=${{ steps.ver.outputs.version }} -o publish
@@ -42,8 +58,11 @@ jobs:
           path: dist/*.exe
 
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.release == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: PROMPTSHOW ${{ steps.ver.outputs.version }}
           files: dist/*.exe
           generate_release_notes: true
