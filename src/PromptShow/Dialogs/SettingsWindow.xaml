@@ -43,6 +43,12 @@
             <ScrollViewer x:Name="PanelGeneral" VerticalScrollBarVisibility="Auto" Padding="28,22">
                 <StackPanel MaxWidth="720" HorizontalAlignment="Left">
                     <TextBlock Text="Geral" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="IDIOMA" Style="{StaticResource SectionTitle}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Idioma / Language" Width="280" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="LanguageCombo" Width="200" HorizontalAlignment="Left" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Language}" SelectionChanged="Language_SelectionChanged"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" Text="O programa muda logo de idioma."/>
                     <TextBlock Text="EDITOR" Style="{StaticResource SectionTitle}"/>
                     <DockPanel Margin="0,4">
                         <TextBlock Text="Tipo de letra predefinido" Width="280" VerticalAlignment="Center"/>
@@ -133,7 +139,7 @@
                     <TextBlock Text="FORMATO DO ECRÃ DO APRESENTADOR" Style="{StaticResource SectionTitle}"/>
                     <DockPanel Margin="0,4">
                         <TextBlock Text="Proporção" Width="280" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="AspectCombo" Width="160" HorizontalAlignment="Left" SelectedItem="{Binding Aspect}"/>
+                        <ComboBox x:Name="AspectCombo" Width="160" HorizontalAlignment="Left" DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Aspect}"/>
                     </DockPanel>
                     <DockPanel Margin="0,4">
                         <TextBlock Text="Proporção personalizada (largura × altura)" Width="280" VerticalAlignment="Center"/>
@@ -378,8 +384,8 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
                                     <TextBox Grid.Column="1" Text="{Binding Spec, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" MinWidth="200"/>
-                                    <Button Grid.Column="2" Content="Gravar" Tag="{Binding}" Click="CaptureKey_Click" Margin="6,0,0,0" MinWidth="70"/>
-                                    <Button Grid.Column="3" Content="↺" Tag="{Binding}" Click="ResetKey_Click" Margin="6,0,0,0" ToolTip="Repor tecla original"/>
+                                    <Button Grid.Column="2" Content="{Binding RecordText}" Tag="{Binding}" Click="CaptureKey_Click" Margin="6,0,0,0" MinWidth="70"/>
+                                    <Button Grid.Column="3" Content="↺" Tag="{Binding}" Click="ResetKey_Click" Margin="6,0,0,0" ToolTip="{Binding ResetTip}"/>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

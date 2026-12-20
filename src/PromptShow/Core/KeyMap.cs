@@ -124,26 +124,26 @@ namespace PromptShow.Core
 
         public static string Label(PrompterAction a) => a switch
         {
-            PrompterAction.PlayPause => "Reproduzir / pausa",
-            PrompterAction.Forward => "Andar para a frente",
-            PrompterAction.Reverse => "Andar para trás (marcha-atrás)",
-            PrompterAction.SpeedUp => "Mais velocidade",
-            PrompterAction.SpeedDown => "Menos velocidade",
-            PrompterAction.NudgeBack => "Recuar uma linha",
-            PrompterAction.NudgeForward => "Avançar uma linha",
-            PrompterAction.ScreenBack => "Recuar um ecrã",
-            PrompterAction.ScreenForward => "Avançar um ecrã",
-            PrompterAction.GoToStart => "Ir para o início",
-            PrompterAction.GoToEnd => "Ir para o fim",
-            PrompterAction.PrevMarker => "Chave anterior",
-            PrompterAction.NextMarker => "Chave seguinte",
-            PrompterAction.JumpToCursor => "Saltar para o cursor do editor",
-            PrompterAction.Blackout => "Ecrã negro (esconder texto)",
-            PrompterAction.ToggleLive => "Entrar/sair do modo ao vivo",
-            PrompterAction.ExitLive => "Sair do modo ao vivo",
-            PrompterAction.ToggleOutputs => "Ligar/desligar saídas",
-            PrompterAction.ToggleVoice => "Seguir a voz (ligar/desligar)",
-            >= PrompterAction.Speed1 and <= PrompterAction.Speed9 => $"Velocidade {(int)a - (int)PrompterAction.Speed1 + 1}",
+            PrompterAction.PlayPause => Loc.L("Reproduzir / pausa", "Play / pause"),
+            PrompterAction.Forward => Loc.L("Andar para a frente", "Scroll forward"),
+            PrompterAction.Reverse => Loc.L("Andar para trás (marcha-atrás)", "Scroll back (reverse)"),
+            PrompterAction.SpeedUp => Loc.L("Mais velocidade", "Faster"),
+            PrompterAction.SpeedDown => Loc.L("Menos velocidade", "Slower"),
+            PrompterAction.NudgeBack => Loc.L("Recuar uma linha", "One line back"),
+            PrompterAction.NudgeForward => Loc.L("Avançar uma linha", "One line forward"),
+            PrompterAction.ScreenBack => Loc.L("Recuar um ecrã", "One screen back"),
+            PrompterAction.ScreenForward => Loc.L("Avançar um ecrã", "One screen forward"),
+            PrompterAction.GoToStart => Loc.L("Ir para o início", "Go to the top"),
+            PrompterAction.GoToEnd => Loc.L("Ir para o fim", "Go to the end"),
+            PrompterAction.PrevMarker => Loc.L("Chave anterior", "Previous jump key"),
+            PrompterAction.NextMarker => Loc.L("Chave seguinte", "Next jump key"),
+            PrompterAction.JumpToCursor => Loc.L("Saltar para o cursor do editor", "Jump to the editor's cursor"),
+            PrompterAction.Blackout => Loc.L("Ecrã negro (esconder texto)", "Blackout (hide the text)"),
+            PrompterAction.ToggleLive => Loc.L("Entrar/sair do modo ao vivo", "Enter/leave live mode"),
+            PrompterAction.ExitLive => Loc.L("Sair do modo ao vivo", "Leave live mode"),
+            PrompterAction.ToggleOutputs => Loc.L("Ligar/desligar saídas", "Outputs on/off"),
+            PrompterAction.ToggleVoice => Loc.L("Seguir a voz (ligar/desligar)", "Voice follow (on/off)"),
+            >= PrompterAction.Speed1 and <= PrompterAction.Speed9 => Loc.L($"Velocidade {(int)a - (int)PrompterAction.Speed1 + 1}", $"Speed {(int)a - (int)PrompterAction.Speed1 + 1}"),
             _ => a.ToString()
         };
 
@@ -184,7 +184,7 @@ namespace PromptShow.Core
             if (k >= Key.NumPad0 && k <= Key.NumPad9) return "Num " + ((int)k - (int)Key.NumPad0);
             return k switch
             {
-                Key.Space => "Espaço",
+                Key.Space => Loc.L("Espaço", "Space"),
                 Key.Left => "←",
                 Key.Right => "→",
                 Key.Up => "↑",
@@ -208,6 +208,6 @@ namespace PromptShow.Core
         }
 
         public static string FriendlyList(string? text) =>
-            string.Join("  ou  ", ParseList(text).Select(k => k.Friendly()));
+            string.Join(Loc.L("  ou  ", "  or  "), ParseList(text).Select(k => k.Friendly()));
     }
 }

@@ -30,7 +30,7 @@ namespace PromptShow.Dialogs
             _key = marker.Key;
             _color = marker.Color;
 
-            Title = isNew ? "Nova chave" : "Editar chave";
+            Title = isNew ? Loc.L("Nova chave", "New jump key") : Loc.L("Editar chave", "Edit jump key");
             Width = 460;
             SizeToContent = SizeToContent.Height;
             ResizeMode = ResizeMode.NoResize;
@@ -43,11 +43,11 @@ namespace PromptShow.Dialogs
 
             var root = new StackPanel { Margin = new Thickness(20) };
 
-            root.Children.Add(new TextBlock { Text = "Nome da chave", Style = (Style)Application.Current.FindResource("SectionTitle"), Margin = new Thickness(0, 0, 0, 6) });
+            root.Children.Add(new TextBlock { Text = Loc.L("Nome da chave", "Jump key name"), Style = (Style)Application.Current.FindResource("SectionTitle"), Margin = new Thickness(0, 0, 0, 6) });
             _name.Text = marker.Name;
             root.Children.Add(_name);
 
-            root.Children.Add(new TextBlock { Text = "Atalho (Shift + tecla)", Style = (Style)Application.Current.FindResource("SectionTitle"), Margin = new Thickness(0, 0, 0, 6) });
+            root.Children.Add(new TextBlock { Text = Loc.L("Atalho (Shift + tecla)", "Shortcut (Shift + key)"), Style = (Style)Application.Current.FindResource("SectionTitle"), Margin = new Thickness(0, 0, 0, 6) });
             _keyBox = new Border
             {
                 Background = (Brush)Application.Current.FindResource("PanelBrush"),
@@ -63,7 +63,7 @@ namespace PromptShow.Dialogs
                     Children =
                     {
                         _keyText,
-                        new TextBlock { Text = "Clique aqui e carregue numa tecla (letra, número ou F1–F12). O Shift é acrescentado automaticamente.",
+                        new TextBlock { Text = Loc.L("Clique aqui e carregue numa tecla (letra, número ou F1–F12). O Shift é acrescentado automaticamente.", "Click here and press a key (letter, number or F1–F12). Shift is added automatically."),
                                         Style = (Style)Application.Current.FindResource("Hint"), TextAlignment = TextAlignment.Center }
                     }
                 }
@@ -75,7 +75,7 @@ namespace PromptShow.Dialogs
             root.Children.Add(_keyBox);
             root.Children.Add(_error);
 
-            root.Children.Add(new TextBlock { Text = "Cor", Style = (Style)Application.Current.FindResource("SectionTitle") });
+            root.Children.Add(new TextBlock { Text = Loc.L("Cor", "Colour"), Style = (Style)Application.Current.FindResource("SectionTitle") });
             foreach (var hex in Palette)
             {
                 var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
@@ -90,8 +90,8 @@ namespace PromptShow.Dialogs
             root.Children.Add(_colors);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
-            var cancel = new Button { Content = "Cancelar", IsCancel = true, Margin = new Thickness(0, 0, 8, 0), MinWidth = 90 };
-            var ok = new Button { Content = "Guardar chave", IsDefault = true, MinWidth = 120, Style = (Style)Application.Current.FindResource("AccentButton") };
+            var cancel = new Button { Content = Loc.L("Cancelar", "Cancel"), IsCancel = true, Margin = new Thickness(0, 0, 8, 0), MinWidth = 90 };
+            var ok = new Button { Content = Loc.L("Guardar chave", "Save jump key"), IsDefault = true, MinWidth = 120, Style = (Style)Application.Current.FindResource("AccentButton") };
             ok.Click += Ok_Click;
             buttons.Children.Add(cancel);
             buttons.Children.Add(ok);
@@ -124,7 +124,7 @@ namespace PromptShow.Dialogs
             }
             else
             {
-                _keyText.Text = "carregue numa tecla…";
+                _keyText.Text = Loc.L("carregue numa tecla…", "press a key…");
                 _error.Text = "";
             }
         }
@@ -137,8 +137,8 @@ namespace PromptShow.Dialogs
 
         private void Ok_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(_name.Text)) { _error.Text = "Dê um nome à chave."; return; }
-            if (!KeySpec.TryParse(_key, out _)) { _error.Text = "Escolha um atalho: clique na caixa e carregue numa tecla."; _keyBox.Focus(); return; }
+            if (string.IsNullOrWhiteSpace(_name.Text)) { _error.Text = Loc.L("Dê um nome à chave.", "Give the jump key a name."); return; }
+            if (!KeySpec.TryParse(_key, out _)) { _error.Text = Loc.L("Escolha um atalho: clique na caixa e carregue numa tecla.", "Choose a shortcut: click the box and press a key."); _keyBox.Focus(); return; }
             var err = _validate(_key);
             if (err != null) { _error.Text = err; return; }
             _marker.Name = _name.Text.Trim();

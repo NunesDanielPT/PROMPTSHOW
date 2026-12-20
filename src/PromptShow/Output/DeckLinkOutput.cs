@@ -22,7 +22,7 @@ namespace PromptShow.Output
         private Thread? _thread;
         private double _position;
         private volatile bool _blackout, _mirrorH, _mirrorV;
-        private string _status = "a iniciar…";
+        private string _status = Loc.L("a iniciar…", "starting…");
         private volatile bool _ok;
         private Mode _mode;
 
@@ -90,7 +90,7 @@ namespace PromptShow.Output
                 it = CreateIterator();
                 if (it == null)
                 {
-                    _status = "Blackmagic Desktop Video não está instalado";
+                    _status = Loc.L("Blackmagic Desktop Video não está instalado", "Blackmagic Desktop Video is not installed");
                     return;
                 }
 
@@ -105,7 +105,7 @@ namespace PromptShow.Output
                 }
                 if (device == null)
                 {
-                    _status = "placa não encontrada" + (string.IsNullOrEmpty(Config.DeckLinkDevice) ? "" : $": {Config.DeckLinkDevice}");
+                    _status = Loc.L("placa não encontrada", "card not found") + (string.IsNullOrEmpty(Config.DeckLinkDevice) ? "" : $": {Config.DeckLinkDevice}");
                     return;
                 }
 
@@ -114,7 +114,7 @@ namespace PromptShow.Output
                 int hr = _out.EnableVideoOutput(ModeValue(mode.Code), bmdVideoOutputFlagDefault);
                 if (hr != 0)
                 {
-                    _status = $"a placa não aceitou {mode.Label} (está a ser usada por outro programa?)";
+                    _status = Loc.L($"a placa não aceitou {mode.Label} (está a ser usada por outro programa?)", $"the card did not accept {mode.Label} (is another program using it?)");
                     return;
                 }
 
@@ -123,7 +123,7 @@ namespace PromptShow.Output
                 {
                     if (_out.CreateVideoFrame(mode.Width, mode.Height, rowBytes, bmdFormat8BitBGRA, bmdFrameFlagDefault, out var f) != 0 || f == null)
                     {
-                        _status = "não foi possível criar imagens na placa";
+                        _status = Loc.L("não foi possível criar imagens na placa", "could not create frames on the card");
                         return;
                     }
                     _frames[i] = f;
@@ -137,17 +137,17 @@ namespace PromptShow.Output
                 hr = _out.StartScheduledPlayback(0, mode.TimeScale, 1.0);
                 if (hr != 0)
                 {
-                    _status = "a reprodução na placa não arrancou";
+                    _status = Loc.L("a reprodução na placa não arrancou", "playback on the card did not start");
                     return;
                 }
 
-                _status = $"a emitir {mode.Label}";
+                _status = Loc.L($"a emitir {mode.Label}", $"sending {mode.Label}");
                 _ok = true;
                 _stop.Wait();
             }
             catch (Exception ex)
             {
-                _status = "erro Blackmagic: " + ex.Message;
+                _status = Loc.L("erro Blackmagic: ", "Blackmagic error: ") + ex.Message;
                 Log.Error("DeckLink", ex);
             }
             finally

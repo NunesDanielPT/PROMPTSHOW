@@ -43,7 +43,7 @@ namespace PromptShow.Voice
                     var main = Path.Combine(libFolder, "libvosk.dll");
                     if (!NativeLibrary.TryLoad(main, out _lib))
                     {
-                        Error = "Não foi possível carregar o motor de voz (libvosk.dll).";
+                        Error = Loc.L("Não foi possível carregar o motor de voz (libvosk.dll).", "Could not load the voice engine (libvosk.dll).");
                         return false;
                     }
                     _setLogLevel = (delegate* unmanaged[Cdecl]<int, void>)NativeLibrary.GetExport(_lib, "vosk_set_log_level");
@@ -61,7 +61,7 @@ namespace PromptShow.Voice
                 }
                 catch (Exception ex)
                 {
-                    Error = "Erro no motor de voz: " + ex.Message;
+                    Error = Loc.L("Erro no motor de voz: ", "Voice engine error: ") + ex.Message;
                     _lib = IntPtr.Zero;
                     return false;
                 }

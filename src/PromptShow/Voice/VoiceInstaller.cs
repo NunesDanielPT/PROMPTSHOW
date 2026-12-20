@@ -60,13 +60,13 @@ namespace PromptShow.Voice
             using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
             http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("PROMPTSHOW", UpdateChecker.CurrentVersionText));
 
-            log.Report($"Pasta: {Root}");
+            log.Report(Loc.L($"Pasta: {Root}", $"Folder: {Root}"));
             if (!EngineInstalled)
             {
-                log.Report("1/2  Motor de voz (Vosk 0.3.45, Apache-2.0)");
+                log.Report(Loc.L("1/2  Motor de voz (Vosk 0.3.45, Apache-2.0)", "1/2  Voice engine (Vosk 0.3.45, Apache-2.0)"));
                 var zip = Path.Combine(Root, "engine.zip");
                 await DownloadAsync(http, EngineUrl, zip, log, progress, ct);
-                log.Report("     A extrair as bibliotecas…");
+                log.Report(Loc.L("     A extrair as bibliotecas…", "     Extracting libraries…"));
                 Directory.CreateDirectory(LibFolder);
                 using (var z = ZipFile.OpenRead(zip))
                 {
@@ -77,16 +77,16 @@ namespace PromptShow.Voice
                     }
                 }
                 File.Delete(zip);
-                if (!EngineInstalled) throw new InvalidDataException("O pacote do motor não tem libvosk.dll.");
+                if (!EngineInstalled) throw new InvalidDataException(Loc.L("O pacote do motor não tem libvosk.dll.", "The engine package has no libvosk.dll."));
             }
-            else log.Report("1/2  Motor de voz já instalado ✓");
+            else log.Report(Loc.L("1/2  Motor de voz já instalado ✓", "1/2  Voice engine already installed ✓"));
 
             if (!ModelInstalled(lang))
             {
-                log.Report($"2/2  Modelo de voz {model.Label} ({model.Name}, ~{model.SizeMb} MB)");
+                log.Report(Loc.L($"2/2  Modelo de voz {model.Label} ({model.Name}, ~{model.SizeMb} MB)", $"2/2  {model.Label} voice model ({model.Name}, ~{model.SizeMb} MB)"));
                 var zip = Path.Combine(Root, "model.zip");
                 await DownloadAsync(http, model.Url, zip, log, progress, ct);
-                log.Report("     A extrair o modelo…");
+                log.Report(Loc.L("     A extrair o modelo…", "     Extracting the model…"));
                 var models = Path.Combine(Root, "models");
                 Directory.CreateDirectory(models);
                 var target = ModelFolder(lang);
@@ -96,14 +96,14 @@ namespace PromptShow.Voice
                 if (!ModelInstalled(lang))
                 {
                     // zip without a top folder: move everything into the expected folder
-                    throw new InvalidDataException("O modelo descarregado não tem a estrutura esperada.");
+                    throw new InvalidDataException(Loc.L("O modelo descarregado não tem a estrutura esperada.", "The downloaded model does not have the expected structure."));
                 }
-                log.Report("     ✓ Modelo pronto");
+                log.Report(Loc.L("     ✓ Modelo pronto", "     ✓ Model ready"));
             }
-            else log.Report($"2/2  Modelo {model.Label} já instalado ✓");
+            else log.Report(Loc.L($"2/2  Modelo {model.Label} já instalado ✓", $"2/2  {model.Label} model already installed ✓"));
 
             progress.Report(1);
-            log.Report($"Concluído. Espaço usado: {InstalledBytes() / 1048576.0:0} MB");
+            log.Report(Loc.L($"Concluído. Espaço usado: {InstalledBytes() / 1048576.0:0} MB", $"Done. Space used: {InstalledBytes() / 1048576.0:0} MB"));
         }
 
         private static async Task DownloadAsync(HttpClient http, string url, string target, IProgress<string> log, IProgress<double> progress, CancellationToken ct)

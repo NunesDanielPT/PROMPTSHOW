@@ -43,15 +43,15 @@ namespace PromptShow.Core
         [JsonIgnore]
         public string KindLabel => Kind switch
         {
-            OutputKind.Screen => "Ecrã / HDMI",
-            OutputKind.Window => "Janela",
+            OutputKind.Screen => Loc.L("Ecrã / HDMI", "Screen / HDMI"),
+            OutputKind.Window => Loc.L("Janela", "Window"),
             OutputKind.Ndi => "NDI",
             OutputKind.DeckLink => "Blackmagic (SDI/HDMI)",
             _ => Kind.ToString()
         };
 
         [JsonIgnore]
-        public string ListLabel => (Enabled ? "" : "(desligada) ") + Name + "  ·  " + KindLabel;
+        public string ListLabel => (Enabled ? "" : Loc.L("(desligada) ", "(off) ")) + Name + "  ·  " + KindLabel;
 
         public OutputConfig Clone() => (OutputConfig)MemberwiseClone();
     }
@@ -68,6 +68,7 @@ namespace PromptShow.Core
         public int WordsPerMinute { get; set; } = 150;
         public bool EditorFitToPage { get; set; } = true;
         public string LastFolder { get; set; } = "";
+        public string Language { get; set; } = Loc.DefaultLanguage;
         public bool CheckUpdatesOnStart { get; set; } = true;
 
         // ---------- Controlo remoto ----------
@@ -111,7 +112,7 @@ namespace PromptShow.Core
         // ---------- Saídas ----------
         public List<OutputConfig> Outputs { get; set; } = new()
         {
-            new OutputConfig { Name = "Teleponto (espelho)", Kind = OutputKind.Screen, MirrorHorizontal = true }
+            new OutputConfig { Name = Loc.DefaultLanguage == "en" ? "Prompter (mirrored)" : "Teleponto (espelho)", Kind = OutputKind.Screen, MirrorHorizontal = true }
         };
 
         // ---------- Teclas ----------

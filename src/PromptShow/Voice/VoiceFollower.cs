@@ -46,12 +46,12 @@ namespace PromptShow.Voice
         {
             Stop();
             Error = null;
-            if (!VoiceInstaller.IsInstalled(lang)) { Error = "O motor de voz ainda não está instalado."; return false; }
+            if (!VoiceInstaller.IsInstalled(lang)) { Error = Loc.L("O motor de voz ainda não está instalado.", "The voice engine is not installed yet."); return false; }
             if (!VoskApi.Load(VoiceInstaller.LibFolder)) { Error = VoskApi.Error; return false; }
             try
             {
                 _model = VoskApi.ModelNew(VoiceInstaller.ModelFolder(lang));
-                if (_model == IntPtr.Zero) { Error = "Não foi possível abrir o modelo de voz."; return false; }
+                if (_model == IntPtr.Zero) { Error = Loc.L("Não foi possível abrir o modelo de voz.", "Could not open the voice model."); return false; }
                 SetVocabulary(scriptWords);
 
                 _wave = new WaveInEvent
@@ -62,14 +62,14 @@ namespace PromptShow.Voice
                     NumberOfBuffers = 4
                 };
                 _wave.DataAvailable += OnData;
-                _wave.RecordingStopped += (_, e) => { if (e.Exception != null) Error = "Microfone: " + e.Exception.Message; };
+                _wave.RecordingStopped += (_, e) => { if (e.Exception != null) Error = Loc.L("Microfone: ", "Microphone: ") + e.Exception.Message; };
                 _wave.StartRecording();
                 Log.Info($"Voice follow started ({lang}, device {device})");
                 return true;
             }
             catch (Exception ex)
             {
-                Error = "Não foi possível usar o microfone: " + ex.Message;
+                Error = Loc.L("Não foi possível usar o microfone: ", "Could not use the microphone: ") + ex.Message;
                 Log.Error("Voice start", ex);
                 Stop();
                 return false;

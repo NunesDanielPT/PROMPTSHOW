@@ -27,7 +27,7 @@ namespace PromptShow
                 if (Current?.MainWindow is PromptShow.MainWindow mw)
                 {
                     mw.EmergencyAutosave();
-                    mw.ShowStatus("Ocorreu um erro e foi registado no log. O PROMPTSHOW continua a funcionar.", true);
+                    mw.ShowStatus(Loc.L("Ocorreu um erro e foi registado no log. O PROMPTSHOW continua a funcionar.", "An error occurred and was written to the log. PROMPTSHOW keeps running."), true);
                 }
             }
             catch { }

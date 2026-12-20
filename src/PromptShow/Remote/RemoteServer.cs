@@ -130,7 +130,7 @@ namespace PromptShow.Remote
             }
             catch (Exception ex)
             {
-                Error = $"porta {port} ocupada";
+                Error = Loc.L($"porta {port} ocupada", $"port {port} in use");
                 Log.Error("HTTP bind", ex);
                 _listener = null;
                 return false;
@@ -184,7 +184,7 @@ namespace PromptShow.Remote
                     var path = Uri.UnescapeDataString(first[1].Split('?')[0]);
 
                     if (method == "OPTIONS") { await Respond(stream, 204, "text/plain", ""); return; }
-                    if (path == "/" || path == "/index.html") { await Respond(stream, 200, "text/html; charset=utf-8", WebRemote.Html); return; }
+                    if (path == "/" || path == "/index.html") { await Respond(stream, 200, "text/html; charset=utf-8", WebRemote.Page); return; }
                     if (path.Equals("/api/state", StringComparison.OrdinalIgnoreCase)) { await Respond(stream, 200, "application/json", _target.StateJson()); return; }
 
                     var segs = path.Trim('/').Split('/').ToList();
@@ -250,7 +250,7 @@ namespace PromptShow.Remote
             }
             catch (Exception ex)
             {
-                Error = $"porta UDP {port} ocupada";
+                Error = Loc.L($"porta UDP {port} ocupada", $"UDP port {port} in use");
                 Log.Error("OSC bind", ex);
                 _udp = null;
                 return false;
@@ -386,6 +386,27 @@ namespace PromptShow.Remote
 
     internal static class WebRemote
     {
+        private static readonly (string pt, string en)[] English =
+        {
+            ("<html lang=\"pt\">", "<html lang=\"en\">"), ("PROMPTSHOW · Comando", "PROMPTSHOW · Remote"),
+            (">Restante<", ">Remaining<"), (">Velocidade<", ">Speed<"), ("◀ Trás", "◀ Back"), ("Frente ▶", "Forward ▶"),
+            ("− Devagar", "− Slower"), ("+ Depressa", "+ Faster"), ("▲ Linha", "▲ Line"), ("⏮ Início", "⏮ Top"), ("▼ Linha", "▼ Line"),
+            ("⟨ Chave", "⟨ Key"), ("Chave ⟩", "Key ⟩"), ("■ Ecrã negro", "■ Blackout"), ("● Ao vivo", "● Live"), (">Chaves<", ">Jump keys<"),
+            ("'AO VIVO':(s.playing?'A ANDAR':'PAUSA')", "'LIVE':(s.playing?'RUNNING':'PAUSED')"), ("'❚❚ PAUSA'", "'❚❚ PAUSE'"),
+            ("Sem chaves neste guião", "No jump keys in this script"),
+        };
+
+        public static string Page
+        {
+            get
+            {
+                if (!Loc.En) return Html;
+                var h = Html;
+                foreach (var (pt, en) in English) h = h.Replace(pt, en);
+                return h;
+            }
+        }
+
         public const string Html = """
 <!doctype html>
 <html lang="pt"><head><meta charset="utf-8">

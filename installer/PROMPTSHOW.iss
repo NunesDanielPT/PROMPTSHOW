@@ -30,6 +30,9 @@ PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=yes
 RestartApplications=yes
 WizardStyle=modern
+WizardImageFile=wizard-164x314.bmp,wizard-192x386.bmp,wizard-246x459.bmp,wizard-273x556.bmp,wizard-328x604.bmp
+WizardSmallImageFile=wizard-small-55x55.bmp,wizard-small-64x68.bmp,wizard-small-69x69.bmp,wizard-small-83x80.bmp,wizard-small-92x97.bmp,wizard-small-110x106.bmp,wizard-small-119x123.bmp,wizard-small-138x140.bmp
+DisableWelcomePage=no
 ChangesAssociations=yes
 
 [Languages]
@@ -49,6 +52,7 @@ Name: "{autoprograms}\PROMPTSHOW"; Filename: "{app}\PromptShow.exe"
 Name: "{autodesktop}\PROMPTSHOW"; Filename: "{app}\PromptShow.exe"; Tasks: desktopicon
 
 [Registry]
+Root: HKCU; Subkey: "Software\PROMPTSHOW"; ValueType: string; ValueName: "InstallLanguage"; ValueData: "{language}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\.promptshow"; ValueType: string; ValueName: ""; ValueData: "PROMPTSHOW.Script"; Flags: uninsdeletevalue; Tasks: assocscript
 Root: HKA; Subkey: "Software\Classes\PROMPTSHOW.Script"; ValueType: string; ValueName: ""; ValueData: "Guião PROMPTSHOW"; Flags: uninsdeletekey; Tasks: assocscript
 Root: HKA; Subkey: "Software\Classes\PROMPTSHOW.Script\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\PromptShow.exe,0"; Tasks: assocscript

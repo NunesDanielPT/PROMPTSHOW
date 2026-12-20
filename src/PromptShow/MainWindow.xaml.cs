@@ -70,10 +70,13 @@ namespace PromptShow
 
         public MainWindow()
         {
+            _s = SettingsStore.Load();
+            Loc.Set(_s.Language);
             InitializeComponent();
+            Loc.Apply(this);
+            Loc.Changed += () => Dispatcher.BeginInvoke(new Action(OnLanguageChanged));
             Application.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
-            _s = SettingsStore.Load();
             _keys = KeyMap.Build(_s.Keys);
             _outputs = new OutputManager(_preview, e => HandleKey(e, true));
             _http = new HttpControlServer(this);
@@ -100,7 +103,7 @@ namespace PromptShow
 
             PreviewKeyDown += (_, e) => HandleKey(e, false);
             CompositionTarget.Rendering += OnRendering;
-            _engine.ReachedEnd += () => ShowStatus("Fim do guião.");
+            _engine.ReachedEnd += () => ShowStatus(Loc.L("Fim do guião.", "End of script."));
 
             Loaded += OnLoaded;
             Closing += OnClosing;
@@ -122,12 +125,12 @@ namespace PromptShow
             if (crashed && File.Exists(ProjectFile.AutosavePath))
             {
                 var r = MessageBox.Show(this,
-                    "O PROMPTSHOW não foi fechado corretamente da última vez.\n\nQuer recuperar o último guião guardado automaticamente?",
-                    "Recuperar guião", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    Loc.L("O PROMPTSHOW não foi fechado corretamente da última vez.\n\nQuer recuperar o último guião guardado automaticamente?", "PROMPTSHOW was not closed properly last time.\n\nDo you want to recover the last autosaved script?"),
+                    Loc.L("Recuperar guião", "Recover script"), MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (r == MessageBoxResult.Yes)
                 {
-                    try { LoadProject(ProjectFile.AutosavePath, true); loaded = true; ShowStatus("Guião recuperado."); }
-                    catch (Exception ex) { ShowError("Não foi possível recuperar", ex); }
+                    try { LoadProject(ProjectFile.AutosavePath, true); loaded = true; ShowStatus(Loc.L("Guião recuperado.", "Script recovered.")); }
+                    catch (Exception ex) { ShowError(Loc.L("Não foi possível recuperar", "Could not recover"), ex); }
                 }
             }
 
@@ -140,7 +143,7 @@ namespace PromptShow
                     else ImportFile(args[1], replace: true);
                     loaded = true;
                 }
-                catch (Exception ex) { ShowError("Não foi possível abrir o ficheiro", ex); }
+                catch (Exception ex) { ShowError(Loc.L("Não foi possível abrir o ficheiro", "Could not open the file"), ex); }
             }
 
             if (!loaded) LoadDocument(WelcomeDocument(), Array.Empty<MarkerInfo>());
@@ -171,7 +174,7 @@ namespace PromptShow
             if (info == null)
             {
                 if (manual)
-                    MessageBox.Show(this, $"Já tem a versão mais recente ({UpdateChecker.CurrentVersionText}).", "PROMPTSHOW",
+                    MessageBox.Show(this, Loc.L($"Já tem a versão mais recente ({UpdateChecker.CurrentVersionText}).", $"You already have the latest version ({UpdateChecker.CurrentVersionText})."), "PROMPTSHOW",
                         MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -179,17 +182,17 @@ namespace PromptShow
             // never interrupt a live show with a dialog
             if (!manual && (_live || _outputs.Running || _engine.IsPlaying))
             {
-                ShowStatus($"Há uma atualização disponível: {info.Tag} (Definições › Sobre › Procurar atualizações).", true);
+                ShowStatus(Loc.L($"Há uma atualização disponível: {info.Tag} (Definições › Sobre › Procurar atualizações).", $"An update is available: {info.Tag} (Settings › About › Check for updates)."), true);
                 return;
             }
             if (!manual && _s.SkippedUpdate == info.Tag) return;
 
             var notes = string.IsNullOrWhiteSpace(info.Notes) ? "" :
-                "\n\nNovidades:\n" + (info.Notes.Length > 600 ? info.Notes.Substring(0, 600) + "…" : info.Notes);
+                Loc.L("\n\nNovidades:\n", "\n\nWhat's new:\n") + (info.Notes.Length > 600 ? info.Notes.Substring(0, 600) + "…" : info.Notes);
             var r = MessageBox.Show(this,
-                $"Está disponível o PROMPTSHOW {info.Tag} (tem a {UpdateChecker.CurrentVersionText}).{notes}\n\n" +
-                "Quer atualizar agora?\n\nSim = descarregar e instalar (o programa reabre sozinho)\nNão = agora não\nCancelar = não perguntar por esta versão",
-                "Atualização disponível", MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
+                Loc.L($"Está disponível o PROMPTSHOW {info.Tag} (tem a {UpdateChecker.CurrentVersionText}).{notes}\n\n", $"PROMPTSHOW {info.Tag} is available (you have {UpdateChecker.CurrentVersionText}).{notes}\n\n") +
+                Loc.L("Quer atualizar agora?\n\nSim = descarregar e instalar (o programa reabre sozinho)\nNão = agora não\nCancelar = não perguntar por esta versão", "Update now?\n\nYes = download and install (the program reopens by itself)\nNo = not now\nCancel = don't ask again for this version"),
+                Loc.L("Atualização disponível", "Update available"), MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
 
             if (r == MessageBoxResult.Cancel) { _s.SkippedUpdate = info.Tag; SettingsStore.Save(_s); return; }
             if (r != MessageBoxResult.Yes) return;
@@ -198,9 +201,9 @@ namespace PromptShow
             _updating = true;
             try
             {
-                ShowStatus("A descarregar a atualização…");
+                ShowStatus(Loc.L("A descarregar a atualização…", "Downloading the update…"));
                 bool launched = await UpdateChecker.DownloadAndRunAsync(info,
-                    new Progress<double>(p => StatusText.Text = $"A descarregar a atualização… {p:P0}"));
+                    new Progress<double>(p => StatusText.Text = Loc.L($"A descarregar a atualização… {p:P0}", $"Downloading the update… {p:P0}")));
                 if (launched)
                 {
                     _dirty = false;
@@ -212,7 +215,7 @@ namespace PromptShow
             }
             catch (Exception ex)
             {
-                ShowError("A atualização falhou", ex);
+                ShowError(Loc.L("A atualização falhou", "The update failed"), ex);
             }
             finally { _updating = false; }
         }
@@ -221,7 +224,7 @@ namespace PromptShow
         {
             if (_live && _engine.IsPlaying && _s.ConfirmExit)
             {
-                if (MessageBox.Show(this, "O teleponto está AO VIVO e a andar. Quer mesmo sair?", "PROMPTSHOW",
+                if (MessageBox.Show(this, Loc.L("O teleponto está AO VIVO e a andar. Quer mesmo sair?", "The prompter is LIVE and running. Do you really want to quit?"), "PROMPTSHOW",
                         MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 {
                     e.Cancel = true;
@@ -259,7 +262,7 @@ namespace PromptShow
             ApplyRemote();
 
             for (int i = 0; i < _presetButtons.Count; i++)
-                _presetButtons[i].ToolTip = $"Velocidade {i + 1}: {_s.SpeedForPreset(i + 1):0} px/s  (tecla {i + 1} ou Num {i + 1})";
+                _presetButtons[i].ToolTip = Loc.L($"Velocidade {i + 1}: {_s.SpeedForPreset(i + 1):0} px/s  (tecla {i + 1} ou Num {i + 1})", $"Speed {i + 1}: {_s.SpeedForPreset(i + 1):0} px/s  (key {i + 1} or Num {i + 1})");
 
             if (Editor.Document != null && IsLoaded)
             {
@@ -278,13 +281,14 @@ namespace PromptShow
             {
                 bool wasVoice = _s.VoiceEnabled, oldLang = _s.VoiceLanguage != dlg.Result.VoiceLanguage, oldDev = _s.VoiceDevice != dlg.Result.VoiceDevice;
                 _s = dlg.Result;
+                Loc.Set(_s.Language);
                 SettingsStore.Save(_s);
                 ApplySettings();
-                ShowStatus("Definições aplicadas.");
+                ShowStatus(Loc.L("Definições aplicadas.", "Settings applied."));
                 if (!_s.VoiceEnabled && _voiceOn) SetVoice(false);
                 else if (_s.VoiceEnabled && !VoiceInstaller.IsInstalled(_s.VoiceLanguage)) Dispatcher.BeginInvoke(new Action(() => EnsureVoiceInstalled()));
                 else if (_voiceOn && (oldLang || oldDev)) { SetVoice(false); SetVoice(true); }
-                else if (_s.VoiceEnabled && !wasVoice) ShowStatus("Seguir a voz ativado: carregue em F7 (ou no botão VOZ) para ligar.");
+                else if (_s.VoiceEnabled && !wasVoice) ShowStatus(Loc.L("Seguir a voz ativado: carregue em F7 (ou no botão VOZ) para ligar.", "Voice follow enabled: press F7 (or the VOICE button) to turn it on."));
             }
         }
 
@@ -366,13 +370,13 @@ namespace PromptShow
                     VoiceLevel.Width = Math.Clamp(_voiceLevel * 1.6, 0, 1) * 40;
                     _voiceLevel *= 0.85;
                     if (_voice.Error != null) VoiceText.Text = _voice.Error;
-                    else if ((DateTime.Now - _lastHeard).TotalSeconds > 4 && _lastHeard != default) VoiceText.Text = "à espera da voz…";
+                    else if ((DateTime.Now - _lastHeard).TotalSeconds > 4 && _lastHeard != default) VoiceText.Text = Loc.L("à espera da voz…", "waiting for the voice…");
                 }
                 if (_uiCounter % 3 == 0) _stateJson = BuildStateJson();
 
                 if (++_uiCounter % 5 == 0)
                 {
-                    OutputsText.Text = _outputs.StatusText + (_blackout ? "   ·   ECRÃ NEGRO" : "");
+                    OutputsText.Text = _outputs.StatusText + (_blackout ? Loc.L("   ·   ECRÃ NEGRO", "   ·   BLACKOUT") : "");
                     OutputsText.Foreground = _outputs.Running && !_outputs.AllOk ? (Brush)FindResource("Accent2Brush") : (Brush)FindResource("MutedBrush");
                     OutputsToggle.IsChecked = _outputs.Running;
                     OutputsText.ToolTip = RemoteStatus;
@@ -472,7 +476,7 @@ namespace PromptShow
             if (_voiceOn && a is PrompterAction.PlayPause or PrompterAction.Forward or PrompterAction.Reverse)
             {
                 SetVoice(false);
-                ShowStatus("Voz desligada: passou para controlo manual.");
+                ShowStatus(Loc.L("Voz desligada: passou para controlo manual.", "Voice off: back to manual control."));
             }
             switch (a)
             {
@@ -541,7 +545,7 @@ namespace PromptShow
         {
             _blackout = on;
             _preview.SetBlackout(on);
-            ShowStatus(on ? "Ecrã negro ATIVO (B para mostrar o texto)." : "Texto visível.");
+            ShowStatus(on ? Loc.L("Ecrã negro ATIVO (B para mostrar o texto).", "Blackout ON (B to show the text).") : Loc.L("Texto visível.", "Text visible."));
         }
 
         private void SetSpeed(double v)
@@ -561,12 +565,12 @@ namespace PromptShow
                 FlushSync();
                 PreviewBorder.Focus();
                 Keyboard.Focus(PreviewBorder);
-                ShowStatus("AO VIVO: Espaço = play/pausa · 1–9 = velocidades · ← → = trás/frente · Shift+tecla = chave · Esc = sair");
+                ShowStatus(Loc.L("AO VIVO: Espaço = play/pausa · 1–9 = velocidades · ← → = trás/frente · Shift+tecla = chave · Esc = sair", "LIVE: Space = play/pause · 1–9 = speeds · ← → = back/forward · Shift+key = jump key · Esc = leave"));
             }
             else
             {
                 Editor.Focus();
-                ShowStatus("Modo de edição.");
+                ShowStatus(Loc.L("Modo de edição.", "Edit mode."));
             }
         }
 
@@ -652,7 +656,7 @@ namespace PromptShow
             catch (Exception ex)
             {
                 Log.Error("SyncDocument", ex);
-                ShowStatus("Não foi possível atualizar o teleponto (ver log).", true);
+                ShowStatus(Loc.L("Não foi possível atualizar o teleponto (ver log).", "Could not update the prompter (see log)."), true);
             }
         }
 
@@ -683,7 +687,7 @@ namespace PromptShow
         {
             int words = DocUtil.WordCount(_preview.View.Document);
             double minutes = words / (double)Math.Max(1, _s.WordsPerMinute);
-            WordsText.Text = $"{words} palavras  ·  ~{FormatTime(minutes * 60)} de leitura";
+            WordsText.Text = Loc.L($"{words} palavras  ·  ~{FormatTime(minutes * 60)} de leitura", $"{words} words  ·  ~{FormatTime(minutes * 60)} reading time");
         }
 
         // =====================================================================
@@ -695,11 +699,42 @@ namespace PromptShow
             _suppressUi = true;
             FontCombo.ItemsSource = Fonts.SystemFontFamilies.Select(f => f.Source).Distinct().OrderBy(n => n).ToList();
             SizeCombo.ItemsSource = new[] { 24, 32, 40, 48, 56, 64, 72, 80, 96, 110, 128, 150, 180, 220 }.Select(x => x.ToString()).ToList();
-            LineSpacingCombo.ItemsSource = new[] { "Linhas 1,0", "Linhas 1,15", "Linhas 1,5", "Linhas 2,0", "Linhas 2,5" };
-            ParaSpacingCombo.ItemsSource = new[] { "Parágrafo 0", "Parágrafo P", "Parágrafo M", "Parágrafo G" };
-            ZoomCombo.ItemsSource = new[] { "Ajustar ao teleponto", "Livre 50%", "Livre 75%", "Livre 100%" };
+            FillLocalizedCombos();
             ZoomCombo.SelectedIndex = _s.EditorFitToPage ? 0 : 1;
             _suppressUi = false;
+        }
+
+        private void FillLocalizedCombos()
+        {
+            bool old = _suppressUi;
+            _suppressUi = true;
+            int zoom = ZoomCombo.SelectedIndex;
+            LineSpacingCombo.ItemsSource = Loc.En
+                ? new[] { "Lines 1.0", "Lines 1.15", "Lines 1.5", "Lines 2.0", "Lines 2.5" }
+                : new[] { "Linhas 1,0", "Linhas 1,15", "Linhas 1,5", "Linhas 2,0", "Linhas 2,5" };
+            ParaSpacingCombo.ItemsSource = Loc.En
+                ? new[] { "Paragraph 0", "Paragraph S", "Paragraph M", "Paragraph L" }
+                : new[] { "Parágrafo 0", "Parágrafo P", "Parágrafo M", "Parágrafo G" };
+            ZoomCombo.ItemsSource = Loc.En
+                ? new[] { "Fit to prompter", "Free 50%", "Free 75%", "Free 100%" }
+                : new[] { "Ajustar ao teleponto", "Livre 50%", "Livre 75%", "Livre 100%" };
+            if (zoom >= 0) ZoomCombo.SelectedIndex = zoom;
+            _suppressUi = old;
+        }
+
+        /// <summary>Language switched (Settings): translate this window in place and refresh texts built in code.</summary>
+        private void OnLanguageChanged()
+        {
+            Loc.Apply(this);
+            FillLocalizedCombos();
+            UpdateTitle();
+            UpdateWordCount();
+            for (int i = 0; i < _presetButtons.Count; i++)
+                _presetButtons[i].ToolTip = Loc.L($"Velocidade {i + 1}: {_s.SpeedForPreset(i + 1):0} px/s  (tecla {i + 1} ou Num {i + 1})",
+                                                  $"Speed {i + 1}: {_s.SpeedForPreset(i + 1):0} px/s  (key {i + 1} or Num {i + 1})");
+            foreach (var m in _markers) m.Name = m.Name; // refresh "(paragraph deleted)" text
+            OutputsText.Text = _outputs.StatusText;
+            if (_live) LiveBanner.Visibility = Visibility.Visible;
         }
 
         private void EditorHost_SizeChanged(object sender, SizeChangedEventArgs e) => ApplyEditorLayout();
@@ -802,14 +837,14 @@ namespace PromptShow
         {
             var colors = new (string name, string hex)[]
             {
-                ("Branco", "#FFFFFF"), ("Amarelo", "#FFD400"), ("Laranja", "#FFB020"), ("Vermelho", "#FF4D4D"),
-                ("Rosa", "#FF4D6D"), ("Verde", "#3DDC84"), ("Ciano", "#2EE6F0"), ("Azul", "#3DA9FC"),
-                ("Roxo", "#B57BFF"), ("Cinzento", "#9AA0AA"), ("Preto", "#000000")
+                (Loc.L("Branco", "White"), "#FFFFFF"), (Loc.L("Amarelo", "Yellow"), "#FFD400"), (Loc.L("Laranja", "Orange"), "#FFB020"), (Loc.L("Vermelho", "Red"), "#FF4D4D"),
+                (Loc.L("Rosa", "Pink"), "#FF4D6D"), (Loc.L("Verde", "Green"), "#3DDC84"), (Loc.L("Ciano", "Cyan"), "#2EE6F0"), (Loc.L("Azul", "Blue"), "#3DA9FC"),
+                (Loc.L("Roxo", "Purple"), "#B57BFF"), (Loc.L("Cinzento", "Grey"), "#9AA0AA"), (Loc.L("Preto", "Black"), "#000000")
             };
             var menu = new ContextMenu();
             if (highlight)
             {
-                var none = new MenuItem { Header = "Sem realce" };
+                var none = new MenuItem { Header = Loc.L("Sem realce", "No highlight") };
                 none.Click += (_, _) => ApplyBackground(null);
                 menu.Items.Add(none);
                 menu.Items.Add(new Separator());
@@ -826,7 +861,7 @@ namespace PromptShow
                 menu.Items.Add(mi);
             }
             menu.Items.Add(new Separator());
-            var custom = new MenuItem { Header = "Personalizada…" };
+            var custom = new MenuItem { Header = Loc.L("Personalizada…", "Custom…") };
             custom.Click += (_, _) =>
             {
                 using var cd = new System.Windows.Forms.ColorDialog { FullOpen = true };
@@ -918,7 +953,7 @@ namespace PromptShow
         private void Uppercase_Click(object sender, RoutedEventArgs e)
         {
             var sel = Editor.Selection;
-            if (sel.IsEmpty) { ShowStatus("Selecione o texto primeiro."); return; }
+            if (sel.IsEmpty) { ShowStatus(Loc.L("Selecione o texto primeiro.", "Select the text first.")); return; }
             Editor.BeginChange();
             var paras = SelectedParagraphs().ToList();
             bool toUpper = sel.Text != sel.Text.ToUpper(CultureInfo.CurrentCulture);
@@ -1014,7 +1049,7 @@ namespace PromptShow
                 }
                 else AskImport(f);
             }
-            catch (Exception ex) { ShowError("Não foi possível abrir o ficheiro", ex); }
+            catch (Exception ex) { ShowError(Loc.L("Não foi possível abrir o ficheiro", "Could not open the file"), ex); }
         }
 
         // =====================================================================
@@ -1023,23 +1058,23 @@ namespace PromptShow
 
         private string? ValidateMarkerKey(string spec, string? excludeId)
         {
-            if (!KeySpec.TryParse(spec, out var k)) return "Tecla inválida.";
-            if (!k.Modifiers.HasFlag(ModifierKeys.Shift)) return "As chaves usam sempre Shift + tecla.";
+            if (!KeySpec.TryParse(spec, out var k)) return Loc.L("Tecla inválida.", "Invalid key.");
+            if (!k.Modifiers.HasFlag(ModifierKeys.Shift)) return Loc.L("As chaves usam sempre Shift + tecla.", "Jump keys always use Shift + key.");
             foreach (var m in _markers)
                 if (m.Id != excludeId && KeySpec.TryParse(m.Key, out var other) && other.Equals(k))
-                    return $"Esse atalho já é usado pela chave \"{m.Name}\".";
+                    return Loc.L($"Esse atalho já é usado pela chave \"{m.Name}\".", $"That shortcut is already used by the jump key \"{m.Name}\".");
             foreach (var kv in _keys)
                 if (kv.Value.Any(x => x.Equals(k)))
-                    return $"Esse atalho já é usado em \"{KeyMap.Label(kv.Key)}\" (pode mudar em Definições › Teclas).";
+                    return Loc.L($"Esse atalho já é usado em \"{KeyMap.Label(kv.Key)}\" (pode mudar em Definições › Teclas).", $"That shortcut is already used for \"{KeyMap.Label(kv.Key)}\" (you can change it in Settings › Keys).");
             return null;
         }
 
         private void AddMarker_Click(object sender, RoutedEventArgs e)
         {
-            if (_live) { ShowStatus("Saia do modo ao vivo (F5) para criar chaves."); return; }
+            if (_live) { ShowStatus(Loc.L("Saia do modo ao vivo (F5) para criar chaves.", "Leave live mode (F5) to create jump keys.")); return; }
             var p = Editor.CaretPosition.Paragraph;
-            if (p == null) { ShowStatus("Ponha o cursor dentro de um parágrafo de texto.", true); return; }
-            if (DocUtil.IsNote(p)) { ShowStatus("Este parágrafo é uma nota técnica (não aparece no teleponto): não pode ter chave.", true); return; }
+            if (p == null) { ShowStatus(Loc.L("Ponha o cursor dentro de um parágrafo de texto.", "Put the cursor inside a paragraph of text."), true); return; }
+            if (DocUtil.IsNote(p)) { ShowStatus(Loc.L("Este parágrafo é uma nota técnica (não aparece no teleponto): não pode ter chave.", "This paragraph is a technical note (not shown on the prompter): it can't have a jump key."), true); return; }
 
             if (p.Tag is string tag && tag.StartsWith("m:"))
             {
@@ -1050,7 +1085,7 @@ namespace PromptShow
             var text = new TextRange(p.ContentStart, p.ContentEnd).Text.Trim();
             var marker = new MarkerInfo
             {
-                Name = text.Length > 40 ? text.Substring(0, 40) + "…" : (text.Length == 0 ? $"Chave {_markers.Count + 1}" : text),
+                Name = text.Length > 40 ? text.Substring(0, 40) + "…" : (text.Length == 0 ? Loc.L($"Chave {_markers.Count + 1}", $"Key {_markers.Count + 1}") : text),
                 Color = MarkerPalette[_markers.Count % MarkerPalette.Length],
                 Key = SuggestMarkerKey()
             };
@@ -1065,7 +1100,7 @@ namespace PromptShow
             MarkDirty();
             _syncPending = true;
             FlushSync();
-            ShowStatus($"Chave \"{marker.Name}\" criada: {marker.Shortcut}");
+            ShowStatus(Loc.L($"Chave \"{marker.Name}\" criada: {marker.Shortcut}", $"Jump key \"{marker.Name}\" created: {marker.Shortcut}"));
         }
 
         private string SuggestMarkerKey()
@@ -1081,7 +1116,7 @@ namespace PromptShow
         private void EditMarker_Click(object sender, RoutedEventArgs e)
         {
             if (MarkersList.SelectedItem is MarkerInfo m) EditMarker(m);
-            else ShowStatus("Selecione uma chave na lista.");
+            else ShowStatus(Loc.L("Selecione uma chave na lista.", "Select a jump key in the list."));
         }
 
         private void EditMarker(MarkerInfo m)
@@ -1104,14 +1139,14 @@ namespace PromptShow
 
         private void RemoveMarker_Click(object sender, RoutedEventArgs e)
         {
-            if (MarkersList.SelectedItem is not MarkerInfo m) { ShowStatus("Selecione uma chave na lista."); return; }
+            if (MarkersList.SelectedItem is not MarkerInfo m) { ShowStatus(Loc.L("Selecione uma chave na lista.", "Select a jump key in the list.")); return; }
             var p = DocUtil.Paragraphs(Editor.Document).FirstOrDefault(x => x.Tag as string == m.Tag);
             _normalizing = true;
             if (p != null) DocUtil.ClearMarkerStyle(p);
             _normalizing = false;
             _markers.Remove(m);
             MarkDirty();
-            ShowStatus($"Chave \"{m.Name}\" apagada.");
+            ShowStatus(Loc.L($"Chave \"{m.Name}\" apagada.", $"Jump key \"{m.Name}\" deleted."));
         }
 
         private void MarkersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1138,12 +1173,12 @@ namespace PromptShow
         {
             FlushSync();
             int idx = DocUtil.IndexOfTag(Editor.Document, m.Tag);
-            if (idx < 0) { ShowStatus($"A chave \"{m.Name}\" já não tem parágrafo.", true); return; }
+            if (idx < 0) { ShowStatus(Loc.L($"A chave \"{m.Name}\" já não tem parágrafo.", $"The jump key \"{m.Name}\" no longer has a paragraph."), true); return; }
             var pos = _preview.ParagraphPosition(idx);
             if (pos == null) return;
             _engine.JumpTo(pos.Value);
             if (_voiceOn) ResyncAligner();
-            ShowStatus($"Chave: {m.Name}");
+            ShowStatus(Loc.L($"Chave: {m.Name}", $"Jump key: {m.Name}"));
             _ignoreMarkerSelection = true;
             MarkersList.SelectedItem = m;
             _ignoreMarkerSelection = false;
@@ -1160,13 +1195,13 @@ namespace PromptShow
                 var pos = _preview.ParagraphPosition(idx);
                 if (pos != null) list.Add((m, pos.Value));
             }
-            if (list.Count == 0) { ShowStatus("Não há chaves."); return; }
+            if (list.Count == 0) { ShowStatus(Loc.L("Não há chaves.", "There are no jump keys.")); return; }
             list.Sort((a, b) => a.pos.CompareTo(b.pos));
             double cur = _engine.Position;
             var target = dir > 0
                 ? list.FirstOrDefault(x => x.pos > cur + 2)
                 : list.LastOrDefault(x => x.pos < cur - 2);
-            if (target.m == null) { ShowStatus(dir > 0 ? "Não há mais chaves à frente." : "Não há chaves para trás."); return; }
+            if (target.m == null) { ShowStatus(dir > 0 ? Loc.L("Não há mais chaves à frente.", "No more jump keys ahead.") : Loc.L("Não há chaves para trás.", "No jump keys behind.")); return; }
             JumpToMarker(target.m);
         }
 
@@ -1203,7 +1238,7 @@ namespace PromptShow
             try
             {
                 if (DocUtil.RemoveUiContainers(Editor.Document))
-                    ShowStatus("Imagens e objetos foram removidos: o teleponto só usa texto.");
+                    ShowStatus(Loc.L("Imagens e objetos foram removidos: o teleponto só usa texto.", "Images and objects were removed: the prompter only uses text."));
 
                 var seen = new HashSet<string>();
                 foreach (var p in DocUtil.Paragraphs(Editor.Document))
@@ -1259,7 +1294,7 @@ namespace PromptShow
             if (on == _voiceOn) { VoiceToggle.IsChecked = _voiceOn; return; }
             if (on)
             {
-                if (!EnsureVoiceInstalled()) { VoiceToggle.IsChecked = false; ShowStatus("Seguir a voz não foi instalado."); return; }
+                if (!EnsureVoiceInstalled()) { VoiceToggle.IsChecked = false; ShowStatus(Loc.L("Seguir a voz não foi instalado.", "Voice follow was not installed.")); return; }
                 FlushSync();
                 _countdown = 0;
                 _preview.ShowCountdown(null);
@@ -1273,12 +1308,12 @@ namespace PromptShow
                 {
                     _voiceOn = false;
                     VoiceToggle.IsChecked = false;
-                    ShowStatus(_voice.Error ?? "Não foi possível ligar a voz.", true);
+                    ShowStatus(_voice.Error ?? Loc.L("Não foi possível ligar a voz.", "Could not turn voice on."), true);
                     return;
                 }
                 VoicePanel.Visibility = Visibility.Visible;
-                VoiceText.Text = "a ouvir…";
-                ShowStatus("VOZ: o texto segue o apresentador. Espaço ou setas voltam ao controlo manual.");
+                VoiceText.Text = Loc.L("a ouvir…", "listening…");
+                ShowStatus(Loc.L("VOZ: o texto segue o apresentador. Espaço ou setas voltam ao controlo manual.", "VOICE: the text follows the presenter. Space or the arrows go back to manual control."));
             }
             else
             {
@@ -1342,7 +1377,7 @@ namespace PromptShow
                 _lastHeard = DateTime.Now;
                 VoiceText.Text = "“…" + tail + "”";
             }
-            else VoiceText.Text = "fora do guião: “…" + tail + "”";
+            else VoiceText.Text = Loc.L("fora do guião: “…", "off script: “…") + tail + "”";
         }
 
         // =====================================================================
@@ -1361,7 +1396,7 @@ namespace PromptShow
                 var (doc, markers) = ExampleDocument();
                 _filePath = null;
                 LoadDocument(doc, markers);
-                ShowStatus("Guião de exemplo aberto. Experimente: F5, Espaço, 1–9, Shift+A/B/C.");
+                ShowStatus(Loc.L("Guião de exemplo aberto. Experimente: F5, Espaço, 1–9, Shift+A/B/C.", "Example script opened. Try: F5, Space, 1–9, Shift+A/B/C."));
             }
         }
 
@@ -1371,9 +1406,9 @@ namespace PromptShow
             doc.Blocks.Clear();
             var markers = new List<MarkerInfo>
             {
-                new() { Name = "Abertura", Key = "Shift+A", Color = "#FF4D6D" },
-                new() { Name = "Entrevista", Key = "Shift+B", Color = "#FFB020" },
-                new() { Name = "Fecho", Key = "Shift+C", Color = "#3DDC84" },
+                new() { Name = Loc.L("Abertura", "Opening"), Key = "Shift+A", Color = "#FF4D6D" },
+                new() { Name = Loc.L("Entrevista", "Interview"), Key = "Shift+B", Color = "#FFB020" },
+                new() { Name = Loc.L("Fecho", "Closing"), Key = "Shift+C", Color = "#3DDC84" },
             };
             Paragraph P(string text, string? color = null, bool bold = false)
             {
@@ -1384,17 +1419,17 @@ namespace PromptShow
                 doc.Blocks.Add(p);
                 return p;
             }
-            DocUtil.ApplyMarkerStyle(P("Boa noite e bem-vindos ao grande final da temporada!", "#FFB020", true), markers[0]);
-            P("Esta noite temos três convidados e muita música ao vivo.");
-            P("Antes de começar, um obrigado enorme a toda a equipa que tornou isto possível.");
-            DocUtil.ApplyNoteStyle(P("NOTA: câmara 2 no plano geral quando o público aplaudir. (Esta nota só aparece no editor.)", "#9FD3FF"));
-            DocUtil.ApplyMarkerStyle(P("O nosso primeiro convidado dispensa apresentações.", null, true), markers[1]);
-            P("Trinta anos de carreira, e continua a encher todas as salas por onde passa.");
-            P("Por favor, recebam-no com um grande aplauso!");
-            P("Obrigado por ter vindo. Conte-nos como tudo começou.");
-            DocUtil.ApplyMarkerStyle(P("Chegámos ao fim de mais uma noite.", "#3DDC84", true), markers[2]);
-            P("Obrigado por estarem connosco, em casa e aqui na sala.");
-            P("Até para a semana, e boa noite!");
+            DocUtil.ApplyMarkerStyle(P(Loc.L("Boa noite e bem-vindos ao grande final da temporada!", "Good evening and welcome to the season finale!"), "#FFB020", true), markers[0]);
+            P(Loc.L("Esta noite temos três convidados e muita música ao vivo.", "Tonight we have three guests and plenty of live music."));
+            P(Loc.L("Antes de começar, um obrigado enorme a toda a equipa que tornou isto possível.", "Before we start, a huge thank you to the whole team who made this possible."));
+            DocUtil.ApplyNoteStyle(P(Loc.L("NOTA: câmara 2 no plano geral quando o público aplaudir. (Esta nota só aparece no editor.)", "NOTE: camera 2 on the wide shot when the audience applauds. (This note only shows in the editor.)"), "#9FD3FF"));
+            DocUtil.ApplyMarkerStyle(P(Loc.L("O nosso primeiro convidado dispensa apresentações.", "Our first guest needs no introduction."), null, true), markers[1]);
+            P(Loc.L("Trinta anos de carreira, e continua a encher todas as salas por onde passa.", "Thirty years on stage, and still filling every room they play."));
+            P(Loc.L("Por favor, recebam-no com um grande aplauso!", "Please give them a big round of applause!"));
+            P(Loc.L("Obrigado por ter vindo. Conte-nos como tudo começou.", "Thank you for coming. Tell us how it all began."));
+            DocUtil.ApplyMarkerStyle(P(Loc.L("Chegámos ao fim de mais uma noite.", "We have reached the end of another night."), "#3DDC84", true), markers[2]);
+            P(Loc.L("Obrigado por estarem connosco, em casa e aqui na sala.", "Thank you for being with us, at home and here in the room."));
+            P(Loc.L("Até para a semana, e boa noite!", "See you next week, and good night!"));
             return (doc, markers);
         }
 
@@ -1404,7 +1439,7 @@ namespace PromptShow
 
         private void Note_Click(object sender, RoutedEventArgs e)
         {
-            if (_live) { ShowStatus("Saia do modo ao vivo (F5) para editar."); return; }
+            if (_live) { ShowStatus(Loc.L("Saia do modo ao vivo (F5) para editar.", "Leave live mode (F5) to edit.")); return; }
             var paras = SelectedParagraphs().ToList();
             if (paras.Count == 0) return;
             bool makeNote = !paras.All(DocUtil.IsNote);
@@ -1426,8 +1461,8 @@ namespace PromptShow
             _syncPending = true;
             FlushSync();
             ShowStatus(makeNote
-                ? "Nota técnica: aparece só aqui no editor, nunca no teleponto." + (skipped > 0 ? $" ({skipped} parágrafo(s) com chave ficaram iguais.)" : "")
-                : "O parágrafo voltou a aparecer no teleponto.");
+                ? Loc.L("Nota técnica: aparece só aqui no editor, nunca no teleponto.", "Technical note: shown only here in the editor, never on the prompter.") + (skipped > 0 ? Loc.L($" ({skipped} parágrafo(s) com chave ficaram iguais.)", $" ({skipped} paragraph(s) with a jump key were left unchanged.)") : "")
+                : Loc.L("O parágrafo voltou a aparecer no teleponto.", "The paragraph is shown on the prompter again."));
             Editor.Focus();
         }
 
@@ -1451,11 +1486,11 @@ namespace PromptShow
         {
             get
             {
-                if (!_s.RemoteEnabled) return "Controlo remoto desligado";
+                if (!_s.RemoteEnabled) return Loc.L("Controlo remoto desligado", "Remote control off");
                 var ips = RemoteCommandParser.LocalAddresses();
                 var http = _http.Error ?? "http://" + (ips.FirstOrDefault() ?? "localhost") + ":" + _s.HttpPort;
                 var osc = _osc.Error ?? "OSC UDP " + _s.OscPort;
-                return $"Telemóvel/Companion: {http}   ·   {osc}" + (_gamepad.Connected ? "   ·   Comando ligado" : "");
+                return Loc.L($"Telemóvel/Companion: {http}   ·   {osc}", $"Phone/Companion: {http}   ·   {osc}") + (_gamepad.Connected ? Loc.L("   ·   Comando ligado", "   ·   Gamepad connected") : "");
             }
         }
 
@@ -1557,13 +1592,13 @@ namespace PromptShow
                 if (color != null) r.Foreground = (Brush)new BrushConverter().ConvertFromString(color)!;
                 doc.Blocks.Add(new Paragraph(r) { Margin = new Thickness(0, 0, 0, 24) });
             }
-            Add("Bem-vindo ao PROMPTSHOW.", true, "#FFB020");
-            Add("Escreva ou cole aqui o seu guião. Pode formatar o texto como no Word: tipo de letra, tamanho, cores, negrito, alinhamento.");
-            Add("Carregue em F5 para entrar em modo AO VIVO. Espaço reproduz e pausa. As teclas 1 a 9 escolhem a velocidade.");
-            Add("Seta direita anda para a frente. Seta esquerda anda para trás.");
-            Add("Ponha o cursor num parágrafo e carregue em Ctrl+K para criar uma chave. Ao vivo, Shift + a tecla da chave salta logo para lá.");
-            Add("F8 liga as saídas: segundo ecrã com espelho, janela de teste ou NDI. Configure tudo em Definições.");
-            Add("Bom espetáculo!", true, "#FF4D6D");
+            Add(Loc.L("Bem-vindo ao PROMPTSHOW.", "Welcome to PROMPTSHOW."), true, "#FFB020");
+            Add(Loc.L("Escreva ou cole aqui o seu guião. Pode formatar o texto como no Word: tipo de letra, tamanho, cores, negrito, alinhamento.", "Type or paste your script here. You can format the text like in Word: font, size, colours, bold, alignment."));
+            Add(Loc.L("Carregue em F5 para entrar em modo AO VIVO. Espaço reproduz e pausa. As teclas 1 a 9 escolhem a velocidade.", "Press F5 to go LIVE. Space plays and pauses. Keys 1 to 9 pick the speed."));
+            Add(Loc.L("Seta direita anda para a frente. Seta esquerda anda para trás.", "The right arrow scrolls forward. The left arrow scrolls back."));
+            Add(Loc.L("Ponha o cursor num parágrafo e carregue em Ctrl+K para criar uma chave. Ao vivo, Shift + a tecla da chave salta logo para lá.", "Put the cursor in a paragraph and press Ctrl+K to create a jump key. When live, Shift + that key jumps straight there."));
+            Add(Loc.L("F8 liga as saídas: segundo ecrã com espelho, janela de teste ou NDI. Configure tudo em Definições.", "F8 turns the outputs on: a mirrored second screen, a test window, NDI or Blackmagic. Set everything up in Settings."));
+            Add(Loc.L("Bom espetáculo!", "Have a great show!"), true, "#FF4D6D");
             return doc;
         }
 
@@ -1622,7 +1657,7 @@ namespace PromptShow
             {
                 Filter = ProjectFile.Filter,
                 DefaultExt = ProjectFile.Extension,
-                FileName = _filePath != null ? System.IO.Path.GetFileName(_filePath) : "guiao.promptshow",
+                FileName = _filePath != null ? System.IO.Path.GetFileName(_filePath) : Loc.L("guiao.promptshow", "script.promptshow"),
                 InitialDirectory = Directory.Exists(_s.LastFolder) ? _s.LastFolder : ""
             };
             return dlg.ShowDialog(this) == true && SaveTo(dlg.FileName);
@@ -1637,12 +1672,12 @@ namespace PromptShow
                 _dirty = false;
                 _s.LastFolder = System.IO.Path.GetDirectoryName(path) ?? "";
                 UpdateTitle();
-                ShowStatus("Guardado: " + System.IO.Path.GetFileName(path));
+                ShowStatus(Loc.L("Guardado: ", "Saved: ") + System.IO.Path.GetFileName(path));
                 return true;
             }
             catch (Exception ex)
             {
-                ShowError("Não foi possível guardar", ex);
+                ShowError(Loc.L("Não foi possível guardar", "Could not save"), ex);
                 return false;
             }
         }
@@ -1650,7 +1685,7 @@ namespace PromptShow
         private bool ConfirmDiscard()
         {
             if (!_dirty) return true;
-            var r = MessageBox.Show(this, "Quer guardar as alterações ao guião?", "PROMPTSHOW",
+            var r = MessageBox.Show(this, Loc.L("Quer guardar as alterações ao guião?", "Save the changes to the script?"), "PROMPTSHOW",
                 MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             if (r == MessageBoxResult.Cancel) return false;
             if (r == MessageBoxResult.Yes) return Save();
@@ -1695,7 +1730,7 @@ namespace PromptShow
                 if (dlg.FileName.EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase)) LoadProject(dlg.FileName);
                 else ImportFile(dlg.FileName, replace: true);
             }
-            catch (Exception ex) { ShowError("Não foi possível abrir", ex); }
+            catch (Exception ex) { ShowError(Loc.L("Não foi possível abrir", "Could not open"), ex); }
         }
 
         private void Save_Click(object sender, RoutedEventArgs e) => Save();
@@ -1710,14 +1745,14 @@ namespace PromptShow
             };
             if (dlg.ShowDialog(this) != true) return;
             try { AskImport(dlg.FileName); }
-            catch (Exception ex) { ShowError("Não foi possível importar", ex); }
+            catch (Exception ex) { ShowError(Loc.L("Não foi possível importar", "Could not import"), ex); }
         }
 
         private void AskImport(string path)
         {
             var r = MessageBox.Show(this,
-                "Como quer importar?\n\nSim = substituir o guião atual\nNão = inserir onde está o cursor",
-                "Importar " + System.IO.Path.GetFileName(path), MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                Loc.L("Como quer importar?\n\nSim = substituir o guião atual\nNão = inserir onde está o cursor", "How do you want to import?\n\nYes = replace the current script\nNo = insert at the cursor"),
+                Loc.L("Importar ", "Import ") + System.IO.Path.GetFileName(path), MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             if (r == MessageBoxResult.Cancel) return;
             if (r == MessageBoxResult.Yes && !ConfirmDiscard()) return;
             ImportFile(path, r == MessageBoxResult.Yes);
@@ -1755,15 +1790,15 @@ namespace PromptShow
             {
                 DocUtil.InsertDocument(Editor.Selection, doc);
             }
-            ShowStatus("Importado: " + System.IO.Path.GetFileName(path));
+            ShowStatus(Loc.L("Importado: ", "Imported: ") + System.IO.Path.GetFileName(path));
         }
 
         private void Export_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new SaveFileDialog
             {
-                Filter = "RTF (abre no Word) (*.rtf)|*.rtf|Texto (*.txt)|*.txt",
-                FileName = (_filePath != null ? System.IO.Path.GetFileNameWithoutExtension(_filePath) : "guiao") + ".rtf",
+                Filter = Loc.L("RTF (abre no Word) (*.rtf)|*.rtf|Texto (*.txt)|*.txt", "RTF (opens in Word) (*.rtf)|*.rtf|Text (*.txt)|*.txt"),
+                FileName = (_filePath != null ? System.IO.Path.GetFileNameWithoutExtension(_filePath) : Loc.L("guiao", "script")) + ".rtf",
                 InitialDirectory = Directory.Exists(_s.LastFolder) ? _s.LastFolder : ""
             };
             if (dlg.ShowDialog(this) != true) return;
@@ -1777,9 +1812,9 @@ namespace PromptShow
                     using var fs = File.Create(dlg.FileName);
                     range.Save(fs, DataFormats.Rtf);
                 }
-                ShowStatus("Exportado: " + System.IO.Path.GetFileName(dlg.FileName));
+                ShowStatus(Loc.L("Exportado: ", "Exported: ") + System.IO.Path.GetFileName(dlg.FileName));
             }
-            catch (Exception ex) { ShowError("Não foi possível exportar", ex); }
+            catch (Exception ex) { ShowError(Loc.L("Não foi possível exportar", "Could not export"), ex); }
         }
 
         // =====================================================================
@@ -1794,7 +1829,7 @@ namespace PromptShow
 
         private void UpdateTitle()
         {
-            var name = _filePath != null ? System.IO.Path.GetFileName(_filePath) : "sem título";
+            var name = _filePath != null ? System.IO.Path.GetFileName(_filePath) : Loc.L("sem título", "untitled");
             Title = $"PROMPTSHOW — {name}{(_dirty ? " •" : "")}";
             FileNameText.Text = $"  ·  {name}{(_dirty ? " •" : "")}";
         }

@@ -24,7 +24,7 @@ namespace PromptShow.Output
         private readonly PrompterSurface _surface;
 
         public OutputConfig Config { get; private set; }
-        public string Status => !_window.ScreenFound ? "ecrã não encontrado" : "ativo";
+        public string Status => !_window.ScreenFound ? Loc.L("ecrã não encontrado", "screen not found") : Loc.L("ativo", "active");
         public bool Ok => _window.ScreenFound;
 
         public ScreenOutput(PrompterSurface surface, OutputConfig cfg, Action<KeyEventArgs> keyHandler)
@@ -68,7 +68,7 @@ namespace PromptShow.Output
         private volatile bool _blackout;
         private volatile bool _mirrorH, _mirrorV;
         private volatile int _width, _height, _fps;
-        private string _status = "a iniciar…";
+        private string _status = Loc.L("a iniciar…", "starting…");
         private volatile bool _ok;
         private volatile bool _reconfigure;
 
@@ -82,7 +82,7 @@ namespace PromptShow.Output
             Apply(s, cfg);
             if (!NdiInterop.EnsureLoaded())
             {
-                _status = NdiInterop.LoadError ?? "NDI indisponível";
+                _status = NdiInterop.LoadError ?? Loc.L("NDI indisponível", "NDI unavailable");
                 return;
             }
             _running = true;
@@ -132,12 +132,12 @@ namespace PromptShow.Output
                         sender = NdiInterop.CreateSender(Config.NdiName, out namePtr);
                         if (sender == IntPtr.Zero)
                         {
-                            _status = "não foi possível criar a fonte NDI";
+                            _status = Loc.L("não foi possível criar a fonte NDI", "could not create the NDI source");
                             _ok = false;
                             Thread.Sleep(1000);
                             continue;
                         }
-                        _status = $"a emitir \"{Config.NdiName}\"";
+                        _status = Loc.L($"a emitir \"{Config.NdiName}\"", $"sending \"{Config.NdiName}\"");
                         _ok = true;
                     }
 
@@ -171,7 +171,7 @@ namespace PromptShow.Output
             }
             catch (Exception ex)
             {
-                _status = "erro NDI: " + ex.Message;
+                _status = Loc.L("erro NDI: ", "NDI error: ") + ex.Message;
                 _ok = false;
                 Log.Error("NDI thread", ex);
             }

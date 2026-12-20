@@ -98,8 +98,8 @@ namespace PromptShow.Output
         {
             get
             {
-                if (!Running) return "Saídas desligadas";
-                if (_sinks.Count == 0) return "Sem saídas ativas (ver Definições › Saídas)";
+                if (!Running) return Loc.L("Saídas desligadas", "Outputs off");
+                if (_sinks.Count == 0) return Loc.L("Sem saídas ativas (ver Definições › Saídas)", "No active outputs (see Settings › Outputs)");
                 return string.Join("   ·   ", _sinks.Select(s => (s.Ok ? "● " : "▲ ") + s.Config.Name + ": " + s.Status));
             }
         }

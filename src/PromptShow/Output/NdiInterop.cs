@@ -75,7 +75,7 @@ namespace PromptShow.Output
                     }
                     if (_lib == IntPtr.Zero)
                     {
-                        LoadError = "NDI Runtime não encontrado. Instale o NDI Runtime/Tools (ndi.video).";
+                        LoadError = Loc.L("NDI Runtime não encontrado. Instale o NDI Runtime/Tools (ndi.video).", "NDI Runtime not found. Install the NDI Runtime/Tools (ndi.video).");
                         return false;
                     }
                     _initialize = (delegate* unmanaged[Cdecl]<byte>)NativeLibrary.GetExport(_lib, "NDIlib_initialize");
@@ -84,7 +84,7 @@ namespace PromptShow.Output
                     _sendDestroy = (delegate* unmanaged[Cdecl]<IntPtr, void>)NativeLibrary.GetExport(_lib, "NDIlib_send_destroy");
                     if (_initialize() == 0)
                     {
-                        LoadError = "O NDI não suporta este processador.";
+                        LoadError = Loc.L("O NDI não suporta este processador.", "NDI does not support this processor.");
                         _lib = IntPtr.Zero;
                         return false;
                     }
@@ -92,7 +92,7 @@ namespace PromptShow.Output
                 }
                 catch (Exception ex)
                 {
-                    LoadError = "Erro ao carregar NDI: " + ex.Message;
+                    LoadError = Loc.L("Erro ao carregar NDI: ", "Error loading NDI: ") + ex.Message;
                     _lib = IntPtr.Zero;
                     return false;
                 }

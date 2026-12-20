@@ -35,7 +35,7 @@ namespace PromptShow.Core
         public string Shortcut => KeySpec.TryParse(Key, out var k) ? k.Friendly() : "—";
 
         [JsonIgnore]
-        public string Display => IsMissing ? Name + "  (parágrafo apagado)" : Name;
+        public string Display => IsMissing ? Name + Loc.L("  (parágrafo apagado)", "  (paragraph deleted)") : Name;
 
         [JsonIgnore]
         public Brush Brush

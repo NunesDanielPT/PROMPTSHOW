@@ -11,13 +11,13 @@ namespace PromptShow.Dialogs
         private readonly RichTextBox _editor;
         private readonly TextBox _find = new() { Margin = new Thickness(0, 0, 0, 10) };
         private readonly TextBox _replace = new() { Margin = new Thickness(0, 0, 0, 10) };
-        private readonly CheckBox _case = new() { Content = "Maiúsculas/minúsculas iguais" };
+        private readonly CheckBox _case = new() { Content = Loc.L("Maiúsculas/minúsculas iguais", "Match case") };
         private readonly TextBlock _info = new() { Margin = new Thickness(0, 8, 0, 0) };
 
         public FindReplaceWindow(RichTextBox editor)
         {
             _editor = editor;
-            Title = "Procurar e substituir";
+            Title = Loc.L("Procurar e substituir", "Find and replace");
             Width = 420;
             SizeToContent = SizeToContent.Height;
             ResizeMode = ResizeMode.NoResize;
@@ -29,17 +29,17 @@ namespace PromptShow.Dialogs
             FontSize = 13;
 
             var root = new StackPanel { Margin = new Thickness(18) };
-            root.Children.Add(new TextBlock { Text = "Procurar", Margin = new Thickness(0, 0, 0, 4) });
+            root.Children.Add(new TextBlock { Text = Loc.L("Procurar", "Find"), Margin = new Thickness(0, 0, 0, 4) });
             root.Children.Add(_find);
-            root.Children.Add(new TextBlock { Text = "Substituir por", Margin = new Thickness(0, 0, 0, 4) });
+            root.Children.Add(new TextBlock { Text = Loc.L("Substituir por", "Replace with"), Margin = new Thickness(0, 0, 0, 4) });
             root.Children.Add(_replace);
             root.Children.Add(_case);
 
             var row = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-            var next = new Button { Content = "Procurar seguinte", IsDefault = true, Margin = new Thickness(0, 0, 6, 6), Style = (Style)Application.Current.FindResource("AccentButton") };
-            var rep = new Button { Content = "Substituir", Margin = new Thickness(0, 0, 6, 6) };
-            var all = new Button { Content = "Substituir tudo", Margin = new Thickness(0, 0, 6, 6) };
-            var close = new Button { Content = "Fechar", IsCancel = true, Margin = new Thickness(0, 0, 6, 6) };
+            var next = new Button { Content = Loc.L("Procurar seguinte", "Find next"), IsDefault = true, Margin = new Thickness(0, 0, 6, 6), Style = (Style)Application.Current.FindResource("AccentButton") };
+            var rep = new Button { Content = Loc.L("Substituir", "Replace"), Margin = new Thickness(0, 0, 6, 6) };
+            var all = new Button { Content = Loc.L("Substituir tudo", "Replace all"), Margin = new Thickness(0, 0, 6, 6) };
+            var close = new Button { Content = Loc.L("Fechar", "Close"), IsCancel = true, Margin = new Thickness(0, 0, 6, 6) };
             next.Click += (_, _) => FindNext(true);
             rep.Click += (_, _) => ReplaceOne();
             all.Click += (_, _) => ReplaceAll();
@@ -85,7 +85,7 @@ namespace PromptShow.Dialogs
         {
             var found = Search(_editor.Selection.End);
             if (found == null && wrap) found = Search(_editor.Document.ContentStart);
-            if (found == null) { _info.Text = "Não encontrado."; return false; }
+            if (found == null) { _info.Text = Loc.L("Não encontrado.", "Not found."); return false; }
             _editor.Selection.Select(found.Start, found.End);
             found.Start.Paragraph?.BringIntoView();
             _editor.Focus();
@@ -95,7 +95,7 @@ namespace PromptShow.Dialogs
 
         private void ReplaceOne()
         {
-            if (_editor.IsReadOnly) { _info.Text = "Saia do modo ao vivo para editar."; return; }
+            if (_editor.IsReadOnly) { _info.Text = Loc.L("Saia do modo ao vivo para editar.", "Leave live mode to edit."); return; }
             if (!_editor.Selection.IsEmpty && string.Equals(_editor.Selection.Text, _find.Text, Cmp))
                 _editor.Selection.Text = _replace.Text;
             FindNext(true);
@@ -103,7 +103,7 @@ namespace PromptShow.Dialogs
 
         private void ReplaceAll()
         {
-            if (_editor.IsReadOnly) { _info.Text = "Saia do modo ao vivo para editar."; return; }
+            if (_editor.IsReadOnly) { _info.Text = Loc.L("Saia do modo ao vivo para editar.", "Leave live mode to edit."); return; }
             if (string.IsNullOrEmpty(_find.Text)) return;
             int count = 0;
             _editor.BeginChange();
@@ -117,7 +117,7 @@ namespace PromptShow.Dialogs
                 if (++count > 100000) break;
             }
             _editor.EndChange();
-            _info.Text = $"{count} substituições.";
+            _info.Text = Loc.L($"{count} substituições.", $"{count} replacements.");
         }
     }
 }

@@ -6,8 +6,17 @@ W, H = 1200, 620
 BG, PANEL, PANEL2, LINE = '#12161F', '#1B1F29', '#232834', '#2F3542'
 TEXT, MUTED, ACC, YEL, BLUE, GREEN = '#E8EAF0', '#8C93A3', '#FF4D6D', '#FFB020', '#3DA9FC', '#3DDC84'
 FONT = "DM Sans, Fira Sans, DejaVu Sans, sans-serif"
+import sys, json
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', '..', 'src', 'PromptShow', 'Assets', 'Intro')
+LANG = sys.argv[1] if len(sys.argv) > 1 else 'pt'
+OUT = os.path.join(HERE, '..', '..', 'src', 'PromptShow', 'Assets', 'Intro', *([] if LANG == 'pt' else [LANG]))
+EN = json.load(open(os.path.join(HERE, 'labels_en.json'), encoding='utf-8')) if LANG == 'en' else {}
+SEEN = []
+
+
+def tr(s):
+    if s not in SEEN: SEEN.append(s)
+    return EN.get(s, s)
 
 
 def svg(body):
@@ -22,6 +31,7 @@ def svg(body):
 
 
 def t(x, y, s, size=22, fill=TEXT, weight=600, anchor='start', family=FONT, ls=0):
+    s = tr(s)
     s = s.replace('&', '&amp;').replace('<', '&lt;')
     return f'<text x="{x}" y="{y}" font-family="{family}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}" letter-spacing="{ls}">{s}</text>'
 
@@ -38,6 +48,7 @@ def key(x, y, label, w=70, h=64, fill='#2A3040', fg=TEXT, size=24, hi=False):
 
 
 def chip(x, y, label, fill=PANEL2, fg=TEXT, size=20, pad=18):
+    label = tr(label)
     w = len(label) * size * .56 + pad * 2
     return rect(x, y, w, size + 22, (size + 22) / 2, fill, LINE) + t(x + w / 2, y + size + 5, label, size, fg, 600, 'middle')
 
@@ -213,7 +224,9 @@ pages['09'] = svg(
 
 os.makedirs(OUT, exist_ok=True)
 for name, s in pages.items():
-    with open(os.path.join(HERE, f'{name}.svg'), 'w', encoding='utf-8') as f:
-        f.write(s)
+    if LANG == 'pt':
+        with open(os.path.join(HERE, f'{name}.svg'), 'w', encoding='utf-8') as f:
+            f.write(s)
     cairosvg.svg2png(bytestring=s.encode('utf-8'), write_to=os.path.join(OUT, f'{name}.png'), output_width=W, output_height=H)
-print('ok', len(pages))
+print('ok', LANG, len(pages))
+if LANG == 'pt': json.dump(SEEN, open('/tmp/intro_labels.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=0)

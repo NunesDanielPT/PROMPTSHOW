@@ -17,7 +17,7 @@ namespace PromptShow.Core
         public static FlowDocument Load(string path, AppSettings s)
         {
             using var zip = ZipFile.OpenRead(path);
-            var entry = zip.GetEntry("word/document.xml") ?? throw new InvalidDataException("Ficheiro .docx inválido (sem word/document.xml).");
+            var entry = zip.GetEntry("word/document.xml") ?? throw new InvalidDataException(Loc.L("Ficheiro .docx inválido (sem word/document.xml).", "Invalid .docx file (no word/document.xml)."));
             XDocument xml;
             using (var st = entry.Open()) xml = XDocument.Load(st);
 

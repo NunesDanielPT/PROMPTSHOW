@@ -20,8 +20,8 @@ namespace PromptShow.Core
     public static class ProjectFile
     {
         public const string Extension = ".promptshow";
-        public const string Filter = "Guião PROMPTSHOW (*.promptshow)|*.promptshow";
-        public const string ImportFilter = "Documentos (*.docx;*.rtf;*.txt;*.pdf)|*.docx;*.rtf;*.txt;*.pdf|Word (*.docx)|*.docx|RTF (*.rtf)|*.rtf|Texto (*.txt)|*.txt|PDF (*.pdf)|*.pdf";
+        public static string Filter => Loc.L("Guião PROMPTSHOW (*.promptshow)|*.promptshow", "PROMPTSHOW script (*.promptshow)|*.promptshow");
+        public static string ImportFilter => Loc.L("Documentos (*.docx;*.rtf;*.txt;*.pdf)|*.docx;*.rtf;*.txt;*.pdf|Word (*.docx)|*.docx|RTF (*.rtf)|*.rtf|Texto (*.txt)|*.txt|PDF (*.pdf)|*.pdf", "Documents (*.docx;*.rtf;*.txt;*.pdf)|*.docx;*.rtf;*.txt;*.pdf|Word (*.docx)|*.docx|RTF (*.rtf)|*.rtf|Text (*.txt)|*.txt|PDF (*.pdf)|*.pdf");
 
         public static string AutosavePath => Path.Combine(SettingsStore.Folder, "autosave.promptshow");
         public static string LockPath => Path.Combine(SettingsStore.Folder, "session.lock");
@@ -35,8 +35,8 @@ namespace PromptShow.Core
         public static ProjectData Load(string path)
         {
             var data = JsonSerializer.Deserialize<ProjectData>(File.ReadAllText(path), SettingsStore.JsonOptions)
-                       ?? throw new InvalidDataException("Ficheiro vazio.");
-            if (data.Format != "promptshow") throw new InvalidDataException("Não é um ficheiro PROMPTSHOW.");
+                       ?? throw new InvalidDataException(Loc.L("Ficheiro vazio.", "Empty file."));
+            if (data.Format != "promptshow") throw new InvalidDataException(Loc.L("Não é um ficheiro PROMPTSHOW.", "Not a PROMPTSHOW file."));
             data.Markers ??= new();
             return data;
         }

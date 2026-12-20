@@ -13,7 +13,7 @@
     <AssemblyName>PromptShow</AssemblyName>
     <ApplicationIcon>Assets\promptshow.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Product>PROMPTSHOW</Product>
     <Authors>Daniel Nunes</Authors>
     <Company>ShowKit</Company>
@@ -30,7 +30,7 @@
   <ItemGroup>
     <Resource Include="Assets\promptshow.png" />
     <Resource Include="Assets\promptshow.ico" />
-    <Resource Include="Assets\Intro\*.png" />
+    <Resource Include="Assets\Intro\**\*.png" />
   </ItemGroup>
 
 </Project>
