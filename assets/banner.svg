@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F1115"/>
+      <stop offset="1" stop-color="#1B1F29"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FF4D6D"/>
+      <stop offset="1" stop-color="#FFB020"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" rx="28" fill="url(#bg)"/>
+  <!-- scrolling script lines -->
+  <g opacity="0.10" fill="#FFFFFF">
+    <rect x="990" y="46" width="220" height="16" rx="8"/>
+    <rect x="990" y="82" width="190" height="16" rx="8"/>
+    <rect x="990" y="118" width="230" height="16" rx="8"/>
+    <rect x="990" y="190" width="210" height="16" rx="8"/>
+    <rect x="990" y="226" width="160" height="16" rx="8"/>
+    <rect x="990" y="262" width="220" height="16" rx="8"/>
+  </g>
+  <rect x="990" y="150" width="230" height="24" rx="12" fill="#FFFFFF" opacity="0.9"/>
+  <polygon points="956,146 956,178 980,162" fill="#FFB020"/>
+  <!-- logo -->
+  <g transform="translate(70,60) scale(0.39)">
+    <rect width="512" height="512" rx="104" fill="#12161F"/>
+    <line x1="256" y1="70" x2="256" y2="442" stroke="#5B6475" stroke-width="6" stroke-dasharray="18 16" stroke-linecap="round"/>
+    <g opacity="0.62" fill="none" stroke="#FF4D6D" stroke-width="44" stroke-linejoin="round">
+      <line x1="218" y1="118" x2="218" y2="394" stroke-linecap="round"/>
+      <path d="M218 140 H170 A62 62 0 0 0 170 264 H218"/>
+    </g>
+    <g fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linejoin="round">
+      <line x1="294" y1="118" x2="294" y2="394" stroke-linecap="round"/>
+      <path d="M294 140 H342 A62 62 0 0 1 342 264 H294"/>
+    </g>
+    <polygon points="92,330 92,382 134,356" fill="#FFB020"/>
+  </g>
+  <text x="300" y="150" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="76" font-weight="800" fill="#FFFFFF" letter-spacing="2">PROMPT<tspan fill="#FF4D6D">SHOW</tspan></text>
+  <text x="304" y="200" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" fill="#8C93A3">Professional teleprompter for live events &amp; broadcast</text>
+  <rect x="304" y="226" width="250" height="5" rx="2.5" fill="url(#line)"/>
+  <text x="304" y="268" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="18" fill="#8C93A3">by Daniel Nunes · part of ShowKit</text>
+</svg>
