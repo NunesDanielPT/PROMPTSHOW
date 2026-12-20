@@ -321,13 +321,13 @@ namespace PromptShow.Dialogs
         private static bool SameKeys(Dictionary<string, string> a, Dictionary<string, string> b) =>
             a.Count == b.Count && a.All(kv => b.TryGetValue(kv.Key, out var v) && v == kv.Value);
 
-        private bool IsActive => _hub.Active(_dev).Name == _work.Name;
+        private bool WorkInUse => _hub.Active(_dev).Name == _work.Name;
 
         private void UpdateTemplateState()
         {
             _saveBtn.IsEnabled = _dirty && !_workBuiltIn;
             _deleteBtn.IsEnabled = !_workBuiltIn;
-            if (IsActive && !_dirty) { _tplState.Text = "● " + Loc.L("Em uso", "In use"); _tplState.Foreground = B("OkBrush"); }
+            if (WorkInUse && !_dirty) { _tplState.Text = "● " + Loc.L("Em uso", "In use"); _tplState.Foreground = B("OkBrush"); }
             else if (_dirty) { _tplState.Text = "✎ " + Loc.L("Alterações por guardar", "Unsaved changes") + (_workBuiltIn ? Loc.L(" (guarde como novo)", " (save as new)") : ""); _tplState.Foreground = B("Accent2Brush"); }
             else { _tplState.Text = Loc.L("Não está em uso", "Not in use"); _tplState.Foreground = B("MutedBrush"); }
         }
@@ -399,7 +399,7 @@ namespace PromptShow.Dialogs
             if (_workBuiltIn) return;
             if (MessageBox.Show(this, Loc.L($"Apagar o template \"{_work.Name}\"?", $"Delete the template \"{_work.Name}\"?"), "PROMPTSHOW",
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-            bool wasActive = IsActive;
+            bool wasActive = WorkInUse;
             TemplateStore.Delete(_work);
             _dirty = false;
             ReloadTemplates();
