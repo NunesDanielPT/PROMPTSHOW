@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>PromptShow</RootNamespace>
+    <AssemblyName>PromptShow</AssemblyName>
+    <ApplicationIcon>Assets\promptshow.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.1.0</Version>
+    <Product>PROMPTSHOW</Product>
+    <Authors>Daniel Nunes</Authors>
+    <Company>ShowKit</Company>
+    <Copyright>© 2026 Daniel Nunes · ShowKit</Copyright>
+    <Description>PROMPTSHOW — professional teleprompter for live events and broadcast. Part of ShowKit.</Description>
+    <NoWarn>$(NoWarn);CS8618;CS8600;CS8602;CS8603;CS8604;CS8625;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\promptshow.png" />
+    <Resource Include="Assets\promptshow.ico" />
+  </ItemGroup>
+
+</Project>

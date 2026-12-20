@@ -1,0 +1,345 @@
+<Window x:Class="PromptShow.Dialogs.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Definições — PROMPTSHOW" Width="1000" Height="680" MinWidth="860" MinHeight="540"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="13">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- ===== Left: categories ===== -->
+        <Border Grid.RowSpan="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="10,16">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,16">
+                    <Image Source="/Assets/promptshow.png" Width="26" Height="26" Margin="0,0,10,0"/>
+                    <TextBlock Text="Definições" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="PROMPTSHOW · Daniel Nunes · ShowKit" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="8,0" TextWrapping="Wrap"/>
+                <ListBox x:Name="Categories" SelectionChanged="Categories_SelectionChanged">
+                    <ListBoxItem Tag="General"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Margin="0,0,12,0"/><TextBlock Text="Geral"/></StackPanel></ListBoxItem>
+                    <ListBoxItem Tag="Playback"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE768;" Margin="0,0,12,0"/><TextBlock Text="Reprodução"/></StackPanel></ListBoxItem>
+                    <ListBoxItem Tag="Page"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Margin="0,0,12,0"/><TextBlock Text="Página e aparência"/></StackPanel></ListBoxItem>
+                    <ListBoxItem Tag="Outputs"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Margin="0,0,12,0"/><TextBlock Text="Saídas"/></StackPanel></ListBoxItem>
+                    <ListBoxItem Tag="Keys"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE765;" Margin="0,0,12,0"/><TextBlock Text="Teclas e chaves"/></StackPanel></ListBoxItem>
+                    <ListBoxItem Tag="About"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,12,0"/><TextBlock Text="Sobre"/></StackPanel></ListBoxItem>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== Right: panels ===== -->
+        <Grid Grid.Column="1" Margin="0">
+
+            <!-- GENERAL -->
+            <ScrollViewer x:Name="PanelGeneral" VerticalScrollBarVisibility="Auto" Padding="28,22">
+                <StackPanel MaxWidth="720" HorizontalAlignment="Left">
+                    <TextBlock Text="Geral" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="EDITOR" Style="{StaticResource SectionTitle}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Tipo de letra predefinido" Width="280" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="DefaultFontCombo" Width="240" HorizontalAlignment="Left" SelectedItem="{Binding DefaultFontFamily}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Tamanho predefinido (px)" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="80" HorizontalAlignment="Left" Text="{Binding DefaultFontSize}"/>
+                    </DockPanel>
+                    <CheckBox Content="Ao colar/importar do Word: adaptar as cores ao fundo do teleponto" IsChecked="{Binding PasteAdaptColors}"/>
+                    <CheckBox Content="Ao colar/importar do Word: ajustar o tamanho da letra ao teleponto" IsChecked="{Binding PasteNormalizeSize}"/>
+                    <CheckBox Content="Editor ajustado ao teleponto (as linhas partem exatamente como no ecrã)" IsChecked="{Binding EditorFitToPage}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Palavras por minuto (estimativa de tempo)" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="80" HorizontalAlignment="Left" Text="{Binding WordsPerMinute}"/>
+                    </DockPanel>
+
+                    <TextBlock Text="SEGURANÇA" Style="{StaticResource SectionTitle}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Guardar automaticamente a cada (segundos)" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="80" HorizontalAlignment="Left" Text="{Binding AutosaveSeconds}"/>
+                    </DockPanel>
+                    <CheckBox Content="Pedir confirmação para sair enquanto está ao vivo" IsChecked="{Binding ConfirmExit}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Se o programa fechar de forma inesperada, ao abrir de novo oferece a recuperação do último guião. Os erros ficam registados em logs."/>
+                    <Button Content="Abrir pasta de dados e logs" HorizontalAlignment="Left" Margin="0,6,0,0" Click="OpenDataFolder_Click"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- PLAYBACK -->
+            <ScrollViewer x:Name="PanelPlayback" VerticalScrollBarVisibility="Auto" Padding="28,22" Visibility="Collapsed">
+                <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock Text="Reprodução" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="VELOCIDADES (TECLAS 1–9 E TECLADO NUMÉRICO)" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Valores em píxeis por segundo da página do teleponto. Durante o ao vivo, carregue no número para mudar logo de velocidade."/>
+                    <ItemsControl x:Name="SpeedList" Margin="0,4,0,8">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3,18,3">
+                                    <TextBlock Text="{Binding Label}" Width="100" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="px/s" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                    <TextBox Text="{Binding Value}" Width="70" HorizontalAlignment="Left"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Velocidade ao abrir o programa" Width="280" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="DefaultPresetCombo" Width="80" HorizontalAlignment="Left" SelectedItem="{Binding DefaultPreset}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Ajuste fino (teclas + / − e ↑ ↓), px/s" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="80" HorizontalAlignment="Left" Text="{Binding FineStep}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Suavidade ao arrancar/parar" Width="280" VerticalAlignment="Center"/>
+                        <TextBlock DockPanel.Dock="Right" Width="110" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=AccelSlider, StringFormat={}{0:0} px/s²}"/>
+                        <Slider x:Name="AccelSlider" Minimum="0" Maximum="3000" TickFrequency="50" IsSnapToTickEnabled="True" Value="{Binding Acceleration}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" Text="0 = muda de velocidade instantaneamente. Valores mais baixos = arranques e paragens mais suaves."/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Avançar/recuar uma linha (Ctrl+↑↓, roda), px" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="80" HorizontalAlignment="Left" Text="{Binding LineStep}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Contagem decrescente ao começar do início" Width="280" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CountdownCombo" Width="80" HorizontalAlignment="Left" SelectedItem="{Binding CountdownSeconds}"/>
+                        <TextBlock Text="  segundos (0 = sem contagem)" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <CheckBox Content="Parar automaticamente no fim do guião" IsChecked="{Binding StopAtEnd}"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- PAGE -->
+            <ScrollViewer x:Name="PanelPage" VerticalScrollBarVisibility="Auto" Padding="28,22" Visibility="Collapsed">
+                <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock Text="Página e aparência" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="FORMATO DO ECRÃ DO APRESENTADOR" Style="{StaticResource SectionTitle}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Proporção" Width="280" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="AspectCombo" Width="160" HorizontalAlignment="Left" SelectedItem="{Binding Aspect}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Proporção personalizada (largura × altura)" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="60" Text="{Binding CustomAspectW}"/>
+                        <TextBlock Text="  ×  " VerticalAlignment="Center"/>
+                        <TextBox Width="60" HorizontalAlignment="Left" Text="{Binding CustomAspectH}"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" Text="Ex.: telemóvel na vertical = 9:16. Cada saída pode ainda ter a sua área útil própria (Saídas › Área útil)."/>
+
+                    <TextBlock Text="TEXTO" Style="{StaticResource SectionTitle}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Margens laterais" Width="280" VerticalAlignment="Center"/>
+                        <TextBlock DockPanel.Dock="Right" Width="70" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=MarginSlider, StringFormat={}{0:0} %}"/>
+                        <Slider x:Name="MarginSlider" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding MarginPercent}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Escala do texto no teleponto" Width="280" VerticalAlignment="Center"/>
+                        <TextBlock DockPanel.Dock="Right" Width="70" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=ScaleSlider, StringFormat={}{0:0.00}×}"/>
+                        <Slider x:Name="ScaleSlider" Minimum="0.5" Maximum="2.5" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding TextScale}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Cor de fundo" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="100" Text="{Binding BackgroundColor}"/>
+                        <Button Content="Escolher…" Tag="BackgroundColor" Click="PickColor_Click" Margin="8,0,0,0" HorizontalAlignment="Left"/>
+                    </DockPanel>
+                    <CheckBox Content="Mostrar as barras coloridas das chaves no ecrã do apresentador" IsChecked="{Binding ShowMarkersOnOutput}"/>
+
+                    <TextBlock Text="LINHA DE LEITURA" Style="{StaticResource SectionTitle}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Posição (a partir do topo)" Width="280" VerticalAlignment="Center"/>
+                        <TextBlock DockPanel.Dock="Right" Width="70" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=ReadSlider, StringFormat={}{0:0} %}"/>
+                        <Slider x:Name="ReadSlider" Minimum="5" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ReadingLinePercent}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <CheckBox Content="Mostrar linha de leitura" IsChecked="{Binding ShowReadingLine}"/>
+                    <CheckBox Content="Mostrar seta de leitura" IsChecked="{Binding ShowReadingArrow}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Cor da linha/seta" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="100" Text="{Binding ReadingLineColor}"/>
+                        <Button Content="Escolher…" Tag="ReadingLineColor" Click="PickColor_Click" Margin="8,0,0,0" HorizontalAlignment="Left"/>
+                    </DockPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- OUTPUTS -->
+            <Grid x:Name="PanelOutputs" Margin="28,22,28,10" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Saídas" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Ecrã/HDMI = ecrã inteiro num monitor (inclui saídas HDMI/SDI de placas que aparecem como monitor). Janela = para testes. NDI = fonte de rede (precisa do NDI Runtime). Blackmagic DeckLink: a seguir."/>
+                </StackPanel>
+                <Grid Grid.Row="1" Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="270"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <DockPanel Margin="0,0,16,0">
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Content="+ Ecrã/HDMI" Click="AddScreen_Click" Margin="0,0,6,6"/>
+                            <Button Content="+ Janela" Click="AddWindow_Click" Margin="0,0,6,6"/>
+                            <Button Content="+ NDI" Click="AddNdi_Click" Margin="0,0,6,6"/>
+                            <Button Content="Remover" Click="RemoveOutput_Click" Margin="0,0,6,6"/>
+                        </WrapPanel>
+                        <Border Background="{StaticResource PanelBrush}" CornerRadius="6" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                            <ListBox x:Name="OutputsList" DisplayMemberPath="ListLabel" Padding="4" SelectionChanged="OutputsList_SelectionChanged"/>
+                        </Border>
+                    </DockPanel>
+
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="OutputDetails">
+                            <DockPanel Margin="0,4">
+                                <TextBlock Text="Nome" Width="200" VerticalAlignment="Center"/>
+                                <TextBox Text="{Binding Name}" LostFocus="OutputField_LostFocus"/>
+                            </DockPanel>
+                            <DockPanel Margin="0,4">
+                                <TextBlock Text="Tipo" Width="200" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding KindLabel}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <CheckBox Content="Saída ativa" IsChecked="{Binding Enabled}" Click="OutputField_LostFocus"/>
+
+                            <StackPanel x:Name="ScreenSection">
+                                <DockPanel Margin="0,4">
+                                    <TextBlock Text="Ecrã" Width="200" VerticalAlignment="Center"/>
+                                    <Button DockPanel.Dock="Right" Content="Identificar" Click="Identify_Click" Margin="6,0,0,0"/>
+                                    <ComboBox x:Name="ScreenCombo" DisplayMemberPath="Label" SelectedValuePath="DeviceName" SelectedValue="{Binding ScreenDevice}"/>
+                                </DockPanel>
+                                <CheckBox Content="Sempre por cima das outras janelas" IsChecked="{Binding Topmost}"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="NdiSection">
+                                <DockPanel Margin="0,4">
+                                    <TextBlock Text="Nome da fonte NDI" Width="200" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding NdiName}"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,4">
+                                    <TextBlock Text="Resolução" Width="200" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="ResCombo" Width="200" HorizontalAlignment="Left" SelectionChanged="ResCombo_SelectionChanged"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,4">
+                                    <TextBlock Text="Imagens por segundo" Width="200" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="FpsCombo" Width="100" HorizontalAlignment="Left" SelectedItem="{Binding Fps}"/>
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Hint}" Text="Precisa do NDI Runtime ou NDI Tools instalado (gratuito, ndi.video). Pode receber esta fonte no OBS, vMix, Resolume, Studio Monitor, ou num telemóvel/tablet com NDI."/>
+                            </StackPanel>
+
+                            <TextBlock Text="IMAGEM" Style="{StaticResource SectionTitle}"/>
+                            <CheckBox Content="Espelho horizontal (esquerda ↔ direita) — teleponto com vidro" IsChecked="{Binding MirrorHorizontal}"/>
+                            <CheckBox Content="Espelho vertical (cima ↔ baixo)" IsChecked="{Binding MirrorVertical}"/>
+                            <DockPanel x:Name="RotationRow" Margin="0,4">
+                                <TextBlock Text="Rotação" Width="200" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="RotationCombo" Width="100" HorizontalAlignment="Left" SelectedItem="{Binding Rotation}"/>
+                                <TextBlock Text="  graus" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <StackPanel x:Name="AreaSection">
+                                <TextBlock Text="ÁREA ÚTIL (MARGENS EM % DO ECRÃ)" Style="{StaticResource SectionTitle}"/>
+                                <DockPanel Margin="0,3">
+                                    <TextBlock Text="Esquerda" Width="200" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Right" Width="60" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=AreaL, StringFormat={}{0:0} %}"/>
+                                    <Slider x:Name="AreaL" Minimum="0" Maximum="45" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding AreaLeft}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,3">
+                                    <TextBlock Text="Direita" Width="200" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Right" Width="60" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=AreaR, StringFormat={}{0:0} %}"/>
+                                    <Slider x:Name="AreaR" Minimum="0" Maximum="45" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding AreaRight}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,3">
+                                    <TextBlock Text="Cima" Width="200" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Right" Width="60" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=AreaT, StringFormat={}{0:0} %}"/>
+                                    <Slider x:Name="AreaT" Minimum="0" Maximum="45" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding AreaTop}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,3">
+                                    <TextBlock Text="Baixo" Width="200" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Right" Width="60" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=AreaB, StringFormat={}{0:0} %}"/>
+                                    <Slider x:Name="AreaB" Minimum="0" Maximum="45" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding AreaBottom}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Hint}" Text="Limita a zona onde aparece o texto: por exemplo, um telemóvel encostado a um monitor, ou um monitor parcialmente tapado."/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <TextBlock x:Name="NoOutputText" Grid.Column="1" Style="{StaticResource Hint}" Text="Adicione uma saída à esquerda." VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Grid>
+            </Grid>
+
+            <!-- KEYS -->
+            <ScrollViewer x:Name="PanelKeys" VerticalScrollBarVisibility="Auto" Padding="28,22" Visibility="Collapsed">
+                <StackPanel MaxWidth="780" HorizontalAlignment="Left">
+                    <TextBlock Text="Teclas e chaves" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Clique em Gravar e carregue na tecla (também funciona com pedais e comandos que simulam teclado). Pode ter várias teclas para a mesma ação, separadas por |  — ex.: Space|NumPad0"/>
+                    <ItemsControl x:Name="KeysList" Margin="0,8,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="270"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Column="1" Text="{Binding Spec, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" MinWidth="200"/>
+                                    <Button Grid.Column="2" Content="Gravar" Tag="{Binding}" Click="CaptureKey_Click" Margin="6,0,0,0" MinWidth="70"/>
+                                    <Button Grid.Column="3" Content="↺" Tag="{Binding}" Click="ResetKey_Click" Margin="6,0,0,0" ToolTip="Repor tecla original"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="CHAVES DO GUIÃO ATUAL" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="As chaves usam sempre Shift + tecla e criam-se no próprio guião (cursor no parágrafo + Ctrl+K)."/>
+                    <ItemsControl x:Name="MarkersKeysList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <Ellipse Width="10" Height="10" Fill="{Binding Brush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Shortcut}" FontFamily="Consolas" Width="140" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ABOUT -->
+            <ScrollViewer x:Name="PanelAbout" VerticalScrollBarVisibility="Auto" Padding="28,22" Visibility="Collapsed">
+                <StackPanel HorizontalAlignment="Left" MaxWidth="640">
+                    <Image Source="/Assets/promptshow.png" Width="110" Height="110" HorizontalAlignment="Left" Margin="0,10,0,16"/>
+                    <TextBlock Text="PROMPTSHOW" FontSize="30" FontWeight="Bold"/>
+                    <TextBlock x:Name="VersionText" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,14"/>
+                    <TextBlock Text="Teleponto profissional para eventos, conferências e televisão." TextWrapping="Wrap" FontSize="15"/>
+                    <TextBlock Margin="0,18,0,0" FontSize="15">
+                        <Run Text="Desenvolvido por "/><Run Text="Daniel Nunes" FontWeight="SemiBold"/>
+                    </TextBlock>
+                    <TextBlock FontSize="15" Margin="0,4,0,0">
+                        <Run Text="Parte do "/><Run Text="ShowKit" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+                    </TextBlock>
+                    <TextBlock Margin="0,14,0,0">
+                        <Hyperlink NavigateUri="https://github.com/NunesDanielPT/PROMPTSHOW" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource Accent2Brush}">github.com/NunesDanielPT/PROMPTSHOW</Hyperlink>
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,30,0,0" Text="NDI® is a registered trademark of Vizrt NDI AB. Blackmagic Design and DeckLink are trademarks of Blackmagic Design Pty. Ltd."/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ===== Bottom buttons ===== -->
+        <Border Grid.Column="1" Grid.Row="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+            <DockPanel>
+                <Button DockPanel.Dock="Left" Content="Repor predefinições" Click="ResetAll_Click"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancelar" IsCancel="True" MinWidth="100" Margin="0,0,8,0"/>
+                    <Button Content="Guardar" IsDefault="True" MinWidth="120" Style="{StaticResource AccentButton}" Click="Ok_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

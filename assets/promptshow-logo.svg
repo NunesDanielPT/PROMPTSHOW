@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect x="0" y="0" width="512" height="512" rx="104" fill="#12161F"/>
+  <line x1="256" y1="70" x2="256" y2="442" stroke="#5B6475" stroke-width="6" stroke-dasharray="18 16" stroke-linecap="round"/>
+  <!-- mirrored P (reflection) -->
+  <g opacity="0.62" fill="none" stroke="#FF4D6D" stroke-width="44" stroke-linecap="butt" stroke-linejoin="round">
+    <line x1="218" y1="118" x2="218" y2="394" stroke-linecap="round"/>
+    <path d="M218 140 H170 A62 62 0 0 0 170 264 H218"/>
+  </g>
+  <!-- P -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linejoin="round">
+    <line x1="294" y1="118" x2="294" y2="394" stroke-linecap="round"/>
+    <path d="M294 140 H342 A62 62 0 0 1 342 264 H294"/>
+  </g>
+  <!-- reading cue -->
+  <polygon points="92,330 92,382 134,356" fill="#FFB020"/>
+</svg>
