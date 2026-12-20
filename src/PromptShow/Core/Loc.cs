@@ -85,10 +85,17 @@ namespace PromptShow.Core
         {
             if (BindingOperations.IsDataBound(d, p)) return;
             var map = Originals.GetOrCreateValue(d);
-            if (!map.TryGetValue(p, out var original))
+            var current = d.GetValue(p) as string;
+            if (map.TryGetValue(p, out var original))
             {
-                if (d.GetValue(p) is not string s || s.Length == 0) return;
-                original = s;
+                // the program changed this text after we translated it: that new text wins
+                bool ours = current == original || (Xaml.TryGetValue(original, out var en) && current == en);
+                if (!ours) { map.Remove(p); original = null; }
+            }
+            if (original == null)
+            {
+                if (string.IsNullOrEmpty(current) || !Xaml.ContainsKey(current)) return;
+                original = current;
                 map[p] = original;
             }
             var value = Tr(original);
