@@ -39,7 +39,24 @@ namespace PromptShow.Voice
         public static string ModelFolder(string lang) => Path.Combine(Root, "models", ModelFor(lang).Name);
 
         public static bool EngineInstalled => File.Exists(Path.Combine(LibFolder, "libvosk.dll"));
-        public static bool ModelInstalled(string lang) => Directory.Exists(Path.Combine(ModelFolder(lang), "am")) || File.Exists(Path.Combine(ModelFolder(lang), "conf", "model.conf"));
+        public static bool ModelInstalled(string lang) => Directory.Exists(ModelFolder(lang)) && LooksLikeModel(ModelFolder(lang));
+
+        /// <summary>Vosk models come in two layouts: am/ + conf/ + graph/ folders, or the older flat one with final.mdl at the top.</summary>
+        private static bool LooksLikeModel(string dir) =>
+            File.Exists(Path.Combine(dir, "am", "final.mdl")) || File.Exists(Path.Combine(dir, "final.mdl")) ||
+            File.Exists(Path.Combine(dir, "conf", "model.conf"));
+
+        private static string? FindModelRoot(string dir, int depth)
+        {
+            if (LooksLikeModel(dir)) return dir;
+            if (depth == 0) return null;
+            foreach (var sub in Directory.GetDirectories(dir))
+            {
+                var r = FindModelRoot(sub, depth - 1);
+                if (r != null) return r;
+            }
+            return null;
+        }
         public static bool IsInstalled(string lang) => EngineInstalled && ModelInstalled(lang);
 
         public static long InstalledBytes()
@@ -90,14 +107,29 @@ namespace PromptShow.Voice
                 var models = Path.Combine(Root, "models");
                 Directory.CreateDirectory(models);
                 var target = ModelFolder(lang);
-                if (Directory.Exists(target)) Directory.Delete(target, true);
-                ZipFile.ExtractToDirectory(zip, models, true);
-                File.Delete(zip);
-                if (!ModelInstalled(lang))
+                var tmp = Path.Combine(models, "_extract_" + Guid.NewGuid().ToString("N").Substring(0, 8));
+                try
                 {
-                    // zip without a top folder: move everything into the expected folder
-                    throw new InvalidDataException(Loc.L("O modelo descarregado não tem a estrutura esperada.", "The downloaded model does not have the expected structure."));
+                    ZipFile.ExtractToDirectory(zip, tmp, true);
+                    var root = FindModelRoot(tmp, 4);
+                    if (root == null)
+                    {
+                        var top = Directory.EnumerateFileSystemEntries(tmp).Select(Path.GetFileName).Take(12);
+                        log.Report(Loc.L("     Conteúdo do zip: ", "     Zip contents: ") + string.Join(", ", top));
+                        throw new InvalidDataException(Loc.L("O modelo descarregado não tem a estrutura esperada.", "The downloaded model does not have the expected structure."));
+                    }
+                    if (Directory.Exists(target)) Directory.Delete(target, true);
+                    if (string.Equals(root, tmp, StringComparison.OrdinalIgnoreCase)) Directory.Move(tmp, target);
+                    else Directory.Move(root, target);
+                    log.Report(Loc.L("     Pasta do modelo: ", "     Model folder: ") + Path.GetFileName(target));
                 }
+                finally
+                {
+                    try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { }
+                    try { File.Delete(zip); } catch { }
+                }
+                if (!ModelInstalled(lang))
+                    throw new InvalidDataException(Loc.L("O modelo descarregado não tem a estrutura esperada.", "The downloaded model does not have the expected structure."));
                 log.Report(Loc.L("     ✓ Modelo pronto", "     ✓ Model ready"));
             }
             else log.Report(Loc.L($"2/2  Modelo {model.Label} já instalado ✓", $"2/2  {model.Label} model already installed ✓"));

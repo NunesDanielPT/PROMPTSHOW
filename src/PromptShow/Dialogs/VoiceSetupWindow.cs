@@ -103,7 +103,10 @@ namespace PromptShow.Dialogs
             catch (Exception ex)
             {
                 Append(Loc.L("✗ Erro: ", "✗ Error: ") + ex.Message);
-                Append(Loc.L("Verifique a ligação à internet e tente outra vez.", "Check the internet connection and try again."));
+                if (ex is System.Net.Http.HttpRequestException or System.IO.IOException)
+                    Append(Loc.L("Verifique a ligação à internet e tente outra vez.", "Check the internet connection and try again."));
+                else
+                    Append(Loc.L("Tente outra vez. Se repetir, envie este log ao programador.", "Try again. If it happens again, send this log to the developer."));
                 Core.Log.Error("Voice install", ex);
                 _start.IsEnabled = true;
                 _start.Content = Loc.L("Tentar outra vez", "Try again");
