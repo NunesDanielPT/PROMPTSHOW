@@ -28,6 +28,7 @@
                     <ListBoxItem Tag="Playback"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE768;" Margin="0,0,12,0"/><TextBlock Text="Reprodução"/></StackPanel></ListBoxItem>
                     <ListBoxItem Tag="Page"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Margin="0,0,12,0"/><TextBlock Text="Página e aparência"/></StackPanel></ListBoxItem>
                     <ListBoxItem Tag="Outputs"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Margin="0,0,12,0"/><TextBlock Text="Saídas"/></StackPanel></ListBoxItem>
+                    <ListBoxItem Tag="Remote"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8EA;" Margin="0,0,12,0"/><TextBlock Text="Controlo remoto"/></StackPanel></ListBoxItem>
                     <ListBoxItem Tag="Keys"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE765;" Margin="0,0,12,0"/><TextBlock Text="Teclas e chaves"/></StackPanel></ListBoxItem>
                     <ListBoxItem Tag="About"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,12,0"/><TextBlock Text="Sobre"/></StackPanel></ListBoxItem>
                 </ListBox>
@@ -192,6 +193,7 @@
                             <Button Content="+ Ecrã/HDMI" Click="AddScreen_Click" Margin="0,0,6,6"/>
                             <Button Content="+ Janela" Click="AddWindow_Click" Margin="0,0,6,6"/>
                             <Button Content="+ NDI" Click="AddNdi_Click" Margin="0,0,6,6"/>
+                            <Button Content="+ Blackmagic" Click="AddDeckLink_Click" Margin="0,0,6,6"/>
                             <Button Content="Remover" Click="RemoveOutput_Click" Margin="0,0,6,6"/>
                         </WrapPanel>
                         <Border Background="{StaticResource PanelBrush}" CornerRadius="6" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
@@ -236,6 +238,19 @@
                                 <TextBlock Style="{StaticResource Hint}" Text="Precisa do NDI Runtime ou NDI Tools instalado (gratuito, ndi.video). Pode receber esta fonte no OBS, vMix, Resolume, Studio Monitor, ou num telemóvel/tablet com NDI."/>
                             </StackPanel>
 
+                            <StackPanel x:Name="DeckLinkSection">
+                                <DockPanel Margin="0,4">
+                                    <TextBlock Text="Placa Blackmagic" Width="200" VerticalAlignment="Center"/>
+                                    <Button DockPanel.Dock="Right" Content="Procurar placas" Click="RefreshDeckLink_Click" Margin="6,0,0,0"/>
+                                    <ComboBox x:Name="DeckLinkCombo" IsEditable="True" Text="{Binding DeckLinkDevice, UpdateSourceTrigger=LostFocus}"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,4">
+                                    <TextBlock Text="Formato de vídeo" Width="200" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="DeckLinkModeCombo" Width="200" HorizontalAlignment="Left" DisplayMemberPath="Label" SelectedValuePath="Code" SelectedValue="{Binding DeckLinkMode}"/>
+                                </DockPanel>
+                                <TextBlock x:Name="DeckLinkHint" Style="{StaticResource Hint}" Text="Precisa do Blackmagic Desktop Video 12 ou mais recente. Deixe a placa em branco para usar a primeira. O formato tem de ser igual ao da mesa/monitor que recebe o sinal."/>
+                            </StackPanel>
+
                             <TextBlock Text="IMAGEM" Style="{StaticResource SectionTitle}"/>
                             <CheckBox Content="Espelho horizontal (esquerda ↔ direita) — teleponto com vidro" IsChecked="{Binding MirrorHorizontal}"/>
                             <CheckBox Content="Espelho vertical (cima ↔ baixo)" IsChecked="{Binding MirrorVertical}"/>
@@ -274,6 +289,35 @@
                     <TextBlock x:Name="NoOutputText" Grid.Column="1" Style="{StaticResource Hint}" Text="Adicione uma saída à esquerda." VerticalAlignment="Center" HorizontalAlignment="Center"/>
                 </Grid>
             </Grid>
+
+            <!-- REMOTE -->
+            <ScrollViewer x:Name="PanelRemote" VerticalScrollBarVisibility="Auto" Padding="28,22" Visibility="Collapsed">
+                <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock Text="Controlo remoto" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="TELEMÓVEL, COMPANION (HTTP) E OSC" Style="{StaticResource SectionTitle}"/>
+                    <CheckBox Content="Ativar controlo remoto" IsChecked="{Binding RemoteEnabled}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Porta HTTP (telemóvel e Companion)" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="90" HorizontalAlignment="Left" Text="{Binding HttpPort}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Porta OSC (UDP)" Width="280" VerticalAlignment="Center"/>
+                        <TextBox Width="90" HorizontalAlignment="Left" Text="{Binding OscPort}"/>
+                    </DockPanel>
+                    <TextBlock Text="COMANDO NO TELEMÓVEL" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Com o telemóvel na mesma rede, abra no browser um destes endereços (pode adicionar ao ecrã principal):"/>
+                    <TextBox x:Name="RemoteUrls" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="15" Padding="8" Margin="0,4"/>
+                    <TextBlock Text="BITFOCUS COMPANION" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Módulo Generic HTTP (GET ou POST) em http://IP:porta/api/…  ou  Generic OSC em /promptshow/…  com os comandos:"/>
+                    <TextBox IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" Padding="8" Margin="0,4"
+                             Text="toggle · play · pause · forward · reverse · faster · slower · speed/1…9 · speed/set/120 · start · end · line/back · line/forward · screen/back · screen/forward · marker/1…N · marker/next · marker/prev · blackout · blackout/on · blackout/off · live · live/on · live/off · outputs/on · outputs/off · cursor · position/50 · state (GET /api/state → JSON para feedback)"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Em OSC o número vai como argumento: /promptshow/speed 3, /promptshow/marker 2, /promptshow/blackout 1. Se a firewall do Windows perguntar, permita o acesso em redes privadas."/>
+
+                    <TextBlock Text="COMANDO DE JOGOS (XBOX / XINPUT)" Style="{StaticResource SectionTitle}"/>
+                    <CheckBox Content="Usar comando de jogos" IsChecked="{Binding GamepadEnabled}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="A = play/pausa · B = ecrã negro · X / Y = chave anterior / seguinte · ← → = trás / frente · ↑ ↓ = velocidade · LB / RB = recuar / avançar um ecrã · Start = início · Back = ao vivo · stick esquerdo = rodar o texto à mão."/>
+                </StackPanel>
+            </ScrollViewer>
 
             <!-- KEYS -->
             <ScrollViewer x:Name="PanelKeys" VerticalScrollBarVisibility="Auto" Padding="28,22" Visibility="Collapsed">

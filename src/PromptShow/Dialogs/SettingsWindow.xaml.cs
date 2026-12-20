@@ -78,6 +78,9 @@ namespace PromptShow.Dialogs
             FpsCombo.ItemsSource = new[] { 24, 25, 30, 50, 60 };
             RotationCombo.ItemsSource = new[] { 0, 90, 180, 270 };
             ResCombo.ItemsSource = Resolutions.Select(r => r.label).ToList();
+            DeckLinkModeCombo.ItemsSource = DeckLinkInterop.Modes;
+            var ips = Remote.RemoteCommandParser.LocalAddresses();
+            RemoteUrls.Text = ips.Length == 0 ? $"http://localhost:{_w.HttpPort}" : string.Join("\n", ips.Select(ip => $"http://{ip}:{_w.HttpPort}"));
 
             _speeds = new ObservableCollection<SpeedRow>(Enumerable.Range(0, 9).Select(i => new SpeedRow { Label = $"Velocidade {i + 1}", Value = _w.SpeedPresets[i] }));
             SpeedList.ItemsSource = _speeds;
@@ -115,6 +118,7 @@ namespace PromptShow.Dialogs
             PanelPage.Visibility = tag == "Page" ? Visibility.Visible : Visibility.Collapsed;
             PanelOutputs.Visibility = tag == "Outputs" ? Visibility.Visible : Visibility.Collapsed;
             PanelKeys.Visibility = tag == "Keys" ? Visibility.Visible : Visibility.Collapsed;
+            PanelRemote.Visibility = tag == "Remote" ? Visibility.Visible : Visibility.Collapsed;
             PanelAbout.Visibility = tag == "About" ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -170,8 +174,10 @@ namespace PromptShow.Dialogs
             if (o == null) return;
             ScreenSection.Visibility = o.Kind == OutputKind.Screen ? Visibility.Visible : Visibility.Collapsed;
             NdiSection.Visibility = o.Kind == OutputKind.Ndi ? Visibility.Visible : Visibility.Collapsed;
-            RotationRow.Visibility = o.Kind == OutputKind.Ndi ? Visibility.Collapsed : Visibility.Visible;
-            AreaSection.Visibility = o.Kind == OutputKind.Ndi ? Visibility.Collapsed : Visibility.Visible;
+            DeckLinkSection.Visibility = o.Kind == OutputKind.DeckLink ? Visibility.Visible : Visibility.Collapsed;
+            bool frameOutput = o.Kind is OutputKind.Ndi or OutputKind.DeckLink;
+            RotationRow.Visibility = frameOutput ? Visibility.Collapsed : Visibility.Visible;
+            AreaSection.Visibility = frameOutput ? Visibility.Collapsed : Visibility.Visible;
 
             _suppress = true;
             int idx = Array.FindIndex(Resolutions, r => r.w == o.Width && r.h == o.Height);
@@ -209,6 +215,28 @@ namespace PromptShow.Dialogs
             int n = 2;
             while (_outs.Any(o => o.Kind == OutputKind.Ndi && o.NdiName == name)) name = "PROMPTSHOW " + n++;
             AddOutput(new OutputConfig { Name = "NDI " + name, Kind = OutputKind.Ndi, NdiName = name });
+        }
+
+        private void AddDeckLink_Click(object sender, RoutedEventArgs e)
+        {
+            AddOutput(new OutputConfig { Name = "Blackmagic", Kind = OutputKind.DeckLink, DeckLinkMode = "Hp50" });
+            RefreshDeckLink_Click(sender, e);
+        }
+
+        private async void RefreshDeckLink_Click(object sender, RoutedEventArgs e)
+        {
+            DeckLinkHint.Text = "A procurar placas Blackmagic…";
+            var list = await System.Threading.Tasks.Task.Run(() => DeckLinkInterop.ListDevices());
+            DeckLinkCombo.ItemsSource = list;
+            DeckLinkHint.Text = list.Count == 0
+                ? "Não encontrei placas Blackmagic com saída. Confirme que o Blackmagic Desktop Video 12+ está instalado e a placa ligada."
+                : $"Encontradas: {string.Join(", ", list)}. Deixe em branco para usar a primeira.";
+            if (SelectedOutput is OutputConfig o && string.IsNullOrEmpty(o.DeckLinkDevice) && list.Count > 0)
+            {
+                o.DeckLinkDevice = list[0];
+                OutputDetails.DataContext = null;
+                OutputDetails.DataContext = o;
+            }
         }
 
         private void AddOutput(OutputConfig o)
@@ -347,7 +375,7 @@ namespace PromptShow.Dialogs
 
         private void Fail(string msg)
         {
-            Categories.SelectedIndex = 4;
+            Categories.SelectedItem = Categories.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.Tag as string == "Keys");
             MessageBox.Show(this, msg, "Teclas", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

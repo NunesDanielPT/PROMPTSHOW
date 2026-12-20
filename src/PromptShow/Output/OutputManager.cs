@@ -33,6 +33,7 @@ namespace PromptShow.Output
                     IOutputSink sink = cfg.Kind switch
                     {
                         OutputKind.Ndi => new NdiOutput(s, cfg.Clone()),
+                        OutputKind.DeckLink => new DeckLinkOutput(s, cfg.Clone()),
                         _ => new ScreenOutput(_surface, cfg.Clone(), _keyHandler)
                     };
                     sink.SetDocument(cloneFactory, s, position);

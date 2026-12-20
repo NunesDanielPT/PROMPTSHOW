@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace PromptShow.Core
 {
-    public enum OutputKind { Screen, Window, Ndi }
+    public enum OutputKind { Screen, Window, Ndi, DeckLink }
 
     /// <summary>One prompter output (HDMI screen, test window, NDI source).</summary>
     public sealed class OutputConfig
@@ -36,12 +36,17 @@ namespace PromptShow.Core
         public int Height { get; set; } = 1080;
         public int Fps { get; set; } = 30;
 
+        // Blackmagic DeckLink
+        public string DeckLinkDevice { get; set; } = "";
+        public string DeckLinkMode { get; set; } = "Hp50";
+
         [JsonIgnore]
         public string KindLabel => Kind switch
         {
             OutputKind.Screen => "Ecrã / HDMI",
             OutputKind.Window => "Janela",
             OutputKind.Ndi => "NDI",
+            OutputKind.DeckLink => "Blackmagic (SDI/HDMI)",
             _ => Kind.ToString()
         };
 
@@ -64,6 +69,12 @@ namespace PromptShow.Core
         public bool EditorFitToPage { get; set; } = true;
         public string LastFolder { get; set; } = "";
         public bool CheckUpdatesOnStart { get; set; } = true;
+
+        // ---------- Controlo remoto ----------
+        public bool RemoteEnabled { get; set; } = true;
+        public int HttpPort { get; set; } = 8095;
+        public int OscPort { get; set; } = 9095;
+        public bool GamepadEnabled { get; set; } = true;
         public string SkippedUpdate { get; set; } = "";
 
         // ---------- Reprodução ----------
@@ -142,6 +153,8 @@ namespace PromptShow.Core
             DefaultFontSize = Math.Clamp(DefaultFontSize, 8, 400);
             WordsPerMinute = Math.Clamp(WordsPerMinute, 40, 400);
             Acceleration = Math.Clamp(Acceleration, 0, 20000);
+            HttpPort = Math.Clamp(HttpPort, 1024, 65535);
+            OscPort = Math.Clamp(OscPort, 1024, 65535);
             Outputs ??= new();
             foreach (var o in Outputs)
             {

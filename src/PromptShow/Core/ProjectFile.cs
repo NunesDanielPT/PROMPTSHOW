@@ -21,7 +21,7 @@ namespace PromptShow.Core
     {
         public const string Extension = ".promptshow";
         public const string Filter = "Guião PROMPTSHOW (*.promptshow)|*.promptshow";
-        public const string ImportFilter = "Documentos (*.docx;*.rtf;*.txt)|*.docx;*.rtf;*.txt|Word (*.docx)|*.docx|RTF (*.rtf)|*.rtf|Texto (*.txt)|*.txt";
+        public const string ImportFilter = "Documentos (*.docx;*.rtf;*.txt;*.pdf)|*.docx;*.rtf;*.txt;*.pdf|Word (*.docx)|*.docx|RTF (*.rtf)|*.rtf|Texto (*.txt)|*.txt|PDF (*.pdf)|*.pdf";
 
         public static string AutosavePath => Path.Combine(SettingsStore.Folder, "autosave.promptshow");
         public static string LockPath => Path.Combine(SettingsStore.Folder, "session.lock");

@@ -13,6 +13,42 @@ namespace PromptShow.Core
     public static class DocUtil
     {
         public const double MarkerBorderWidth = 6;
+        public const string NoteTag = "note";
+        public static readonly Color NoteColor = Color.FromArgb(0x30, 0x3D, 0xA9, 0xFC);
+
+        public static bool IsNote(Paragraph p) => p.Tag as string == NoteTag;
+
+        /// <summary>Paragraphs that are actually shown on the prompter (technical notes excluded).</summary>
+        public static IEnumerable<Paragraph> PromptParagraphs(FlowDocument doc) => Paragraphs(doc).Where(p => !IsNote(p));
+
+        public static void ApplyNoteStyle(Paragraph p)
+        {
+            p.Tag = NoteTag;
+            p.ClearValue(Block.BorderBrushProperty);
+            p.ClearValue(Block.BorderThicknessProperty);
+            p.ClearValue(Block.PaddingProperty);
+            p.Background = new SolidColorBrush(NoteColor);
+            p.FontStyle = FontStyles.Italic;
+        }
+
+        public static void ClearNoteStyle(Paragraph p)
+        {
+            if (IsNote(p)) p.Tag = null;
+            p.ClearValue(TextElement.BackgroundProperty);
+            p.ClearValue(TextElement.FontStyleProperty);
+        }
+
+        public static bool HasNoteLook(Paragraph p) =>
+            p.ReadLocalValue(TextElement.BackgroundProperty) is SolidColorBrush b && b.Color == NoteColor;
+
+        /// <summary>Prepares a document copy for the presenter: drops technical notes and (optionally) the marker bars.</summary>
+        public static void PrepareForOutput(FlowDocument doc, bool showMarkers)
+        {
+            foreach (var p in Paragraphs(doc).Where(IsNote).ToList())
+                p.SiblingBlocks?.Remove(p);
+            if (doc.Blocks.Count == 0) doc.Blocks.Add(new Paragraph());
+            if (!showMarkers) HideMarkerBars(doc);
+        }
 
         public static FlowDocument CreateEmpty(AppSettings s, string? text = null)
         {
@@ -87,6 +123,7 @@ namespace PromptShow.Core
             }
         }
 
+        /// <summary>Index among prompter paragraphs (notes skipped). A note maps to the next shown paragraph.</summary>
         public static int IndexOf(FlowDocument doc, Paragraph? p)
         {
             if (p == null) return -1;
@@ -94,19 +131,20 @@ namespace PromptShow.Core
             foreach (var x in Paragraphs(doc))
             {
                 if (ReferenceEquals(x, p)) return i;
-                i++;
+                if (!IsNote(x)) i++;
             }
             return -1;
         }
 
         public static Paragraph? At(FlowDocument doc, int index) =>
-            index < 0 ? null : Paragraphs(doc).Skip(index).FirstOrDefault();
+            index < 0 ? null : PromptParagraphs(doc).Skip(index).FirstOrDefault();
 
         public static int IndexOfTag(FlowDocument doc, string tag)
         {
             int i = 0;
             foreach (var p in Paragraphs(doc))
             {
+                if (IsNote(p)) continue;
                 if (p.Tag as string == tag) return i;
                 i++;
             }
@@ -288,6 +326,26 @@ namespace PromptShow.Core
             using var fs = File.OpenRead(path);
             range.Load(fs, DataFormats.Rtf);
             return doc;
+        }
+
+        /// <summary>Text from a PDF (no images). Blank lines separate paragraphs; wrapped lines are joined.</summary>
+        public static FlowDocument FromPdf(string path, AppSettings s)
+        {
+            var sb = new StringBuilder();
+            using (var pdf = UglyToad.PdfPig.PdfDocument.Open(path))
+            {
+                foreach (var page in pdf.GetPages())
+                {
+                    string text;
+                    try { text = UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(page); }
+                    catch { text = page.Text; }
+                    sb.Append(text.Replace("\r\n", "\n")).Append("\n\n");
+                }
+            }
+            var blocks = System.Text.RegularExpressions.Regex.Split(sb.ToString(), @"\n[ \t]*\n");
+            var paras = blocks.Select(b => System.Text.RegularExpressions.Regex.Replace(b.Trim(), @"\s*\n\s*", " "))
+                              .Where(b => b.Length > 0);
+            return FromPlainText(string.Join("\n", paras), s);
         }
 
         /// <summary>Inserts all blocks of <paramref name="src"/> at the selection of the target document.</summary>

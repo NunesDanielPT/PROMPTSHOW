@@ -116,7 +116,7 @@ namespace PromptShow.Engine
         {
             doc.ClearValue(FlowDocument.PageWidthProperty);
             doc.PagePadding = new Thickness(0);
-            if (!_showMarkers) DocUtil.HideMarkerBars(doc);
+            DocUtil.PrepareForOutput(doc, _showMarkers);
             _view.Document = doc;
             _view.InvalidateMeasure();
         }

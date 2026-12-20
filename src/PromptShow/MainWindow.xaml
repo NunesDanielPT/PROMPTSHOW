@@ -98,6 +98,9 @@
                 <Button Click="AddMarker_Click" Margin="2,0" ToolTip="Criar chave neste parágrafo (Ctrl+K)">
                     <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7C1;" Foreground="{StaticResource AccentBrush}" Margin="0,0,6,0"/><TextBlock Text="Chave"/></StackPanel>
                 </Button>
+                <Button Click="Note_Click" Margin="2,0" ToolTip="Nota técnica: o parágrafo aparece só no editor, nunca no teleponto (Ctrl+M)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE70B;" Foreground="#3DA9FC" Margin="0,0,6,0"/><TextBlock Text="Nota"/></StackPanel>
+                </Button>
                 <Button Style="{StaticResource IconButton}" Click="Find_Click" ToolTip="Procurar e substituir (Ctrl+F / Ctrl+H)"><TextBlock Style="{StaticResource Icon}" Text="&#xE721;"/></Button>
                 <Rectangle Width="1" Fill="{StaticResource LineBrush}" Margin="8,2"/>
                 <TextBlock Text="Zoom" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="4,0"/>

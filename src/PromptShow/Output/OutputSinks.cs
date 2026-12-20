@@ -149,7 +149,7 @@ namespace PromptShow.Output
                         bufW = w; bufH = h;
                     }
 
-                    Compose(buffer, w, h, Volatile.Read(ref _position));
+                    FrameComposer.Compose(_renderer, buffer, w, h, w * 4, Volatile.Read(ref _position), _mirrorH, _mirrorV, _blackout);
 
                     var frame = new NdiInterop.VideoFrameV2
                     {
@@ -183,21 +183,29 @@ namespace PromptShow.Output
             }
         }
 
-        private void Compose(byte* dst, int w, int h, double position)
+        public void Dispose()
         {
-            var r = _renderer;
+            _running = false;
+            try { _thread?.Join(1500); } catch { }
+        }
+    }
+
+    /// <summary>Assembles one output frame from the pre-rendered strip tiles (any thread). BGRA, top-down.</summary>
+    public static unsafe class FrameComposer
+    {
+        public static void Compose(StripRenderer r, byte* dst, int w, int h, int stride, double position, bool mh, bool mv, bool blackout)
+        {
             var set = r.Current;
             int cw = Math.Min(set.Width > 0 ? set.Width : r.ContentWidth, w);
             int ch = Math.Min(r.ContentHeight, h);
             int x0 = (w - cw) / 2, y0 = (h - ch) / 2;
             uint black = 0xFF000000, bg = r.BackgroundBgra;
             int top = r.TopRow(position);
-            bool mh = _mirrorH, mv = _mirrorV, blackout = _blackout;
             int lastRequested = -1;
 
             for (int y = 0; y < h; y++)
             {
-                uint* row = (uint*)(dst + (long)y * w * 4);
+                uint* row = (uint*)(dst + (long)y * stride);
                 if (y < y0 || y >= y0 + ch)
                 {
                     new Span<uint>(row, w).Fill(black);
@@ -241,7 +249,7 @@ namespace PromptShow.Output
                     int cy = readRow + dy;
                     if (cy < 0 || cy >= ch) continue;
                     int yy = y0 + (mv ? ch - 1 - cy : cy);
-                    uint* row = (uint*)(dst + (long)yy * w * 4) + x0;
+                    uint* row = (uint*)(dst + (long)yy * stride) + x0;
                     for (int x = 0; x < cw; x++) row[x] = Blend(row[x], accent, 90);
                 }
             }
@@ -255,7 +263,7 @@ namespace PromptShow.Output
                     if (cy < 0 || cy >= ch) continue;
                     int len = (int)((ah - Math.Abs(dy)) * 1.3);
                     int yy = y0 + (mv ? ch - 1 - cy : cy);
-                    uint* row = (uint*)(dst + (long)yy * w * 4) + x0;
+                    uint* row = (uint*)(dst + (long)yy * stride) + x0;
                     for (int dx = 0; dx <= len; dx++)
                     {
                         int cx = ax + dx;
@@ -275,10 +283,5 @@ namespace PromptShow.Output
             return 0xFF000000 | (rr << 16) | (g << 8) | b;
         }
 
-        public void Dispose()
-        {
-            _running = false;
-            try { _thread?.Join(1500); } catch { }
-        }
     }
 }

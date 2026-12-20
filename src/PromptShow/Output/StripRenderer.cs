@@ -97,7 +97,7 @@ namespace PromptShow.Output
         {
             doc.ClearValue(FlowDocument.PageWidthProperty);
             doc.PagePadding = new Thickness(0);
-            if (!showMarkers) DocUtil.HideMarkerBars(doc);
+            DocUtil.PrepareForOutput(doc, showMarkers);
             _rtb.Document = doc;
             Layout();
 

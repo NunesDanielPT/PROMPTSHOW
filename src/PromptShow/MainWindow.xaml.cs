@@ -19,10 +19,11 @@ using PromptShow.Core;
 using PromptShow.Dialogs;
 using PromptShow.Engine;
 using PromptShow.Output;
+using PromptShow.Remote;
 
 namespace PromptShow
 {
-    public partial class MainWindow : Window
+    public partial class MainWindow : Window, IRemoteTarget
     {
         private static readonly string[] MarkerPalette = { "#FF4D6D", "#FFB020", "#3DDC84", "#3DA9FC", "#B57BFF", "#FF7A45", "#2EC4B6", "#F15BB5" };
 
@@ -52,6 +53,10 @@ namespace PromptShow
         private Brush _lastTextColor = new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x20));
         private Brush _lastHighlight = new SolidColorBrush(Color.FromRgb(0x6E, 0x3A, 0xFF));
         private readonly List<Button> _presetButtons = new();
+        private readonly HttpControlServer _http;
+        private readonly OscServer _osc;
+        private readonly Gamepad _gamepad = new();
+        private volatile string _stateJson = "{}";
 
         public MainWindow()
         {
@@ -61,6 +66,8 @@ namespace PromptShow
             _s = SettingsStore.Load();
             _keys = KeyMap.Build(_s.Keys);
             _outputs = new OutputManager(_preview, e => HandleKey(e, true));
+            _http = new HttpControlServer(this);
+            _osc = new OscServer(this);
 
             PreviewHost.Content = _preview;
             MarkersList.ItemsSource = _markers;
@@ -210,6 +217,8 @@ namespace PromptShow
 
             CompositionTarget.Rendering -= OnRendering;
             _outputs.Stop();
+            _http.Stop();
+            _osc.Stop();
             SettingsStore.Save(_s);
             try { File.Delete(ProjectFile.LockPath); } catch { }
         }
@@ -231,6 +240,7 @@ namespace PromptShow
             Editor.Background = bg;
             EditorHost.Background = bg;
             _autosaveTimer.Interval = TimeSpan.FromSeconds(_s.AutosaveSeconds);
+            ApplyRemote();
 
             for (int i = 0; i < _presetButtons.Count; i++)
                 _presetButtons[i].ToolTip = $"Velocidade {i + 1}: {_s.SpeedForPreset(i + 1):0} px/s  (tecla {i + 1} ou Num {i + 1})";
@@ -283,6 +293,12 @@ namespace PromptShow
                 else _preview.ShowCountdown((int)Math.Ceiling(_countdown));
             }
 
+            if (_s.GamepadEnabled)
+            {
+                try { _gamepad.Poll(dt, ExecuteRemote, v => _engine.Nudge(v * dt)); }
+                catch (Exception ex) { Log.Error("Gamepad", ex); _s.GamepadEnabled = false; }
+            }
+
             _engine.Tick(dt);
             if (_engine.IsPlaying) _elapsedSeconds += Math.Min(dt, 0.1);
             _preview.SetPosition(_engine.Position);
@@ -317,11 +333,14 @@ namespace PromptShow
                     _presetButtons[i].Foreground = on ? Brushes.Black : (Brush)FindResource("TextBrush");
                 }
 
+                if (_uiCounter % 3 == 0) _stateJson = BuildStateJson();
+
                 if (++_uiCounter % 5 == 0)
                 {
                     OutputsText.Text = _outputs.StatusText + (_blackout ? "   ·   ECRÃ NEGRO" : "");
                     OutputsText.Foreground = _outputs.Running && !_outputs.AllOk ? (Brush)FindResource("Accent2Brush") : (Brush)FindResource("MutedBrush");
                     OutputsToggle.IsChecked = _outputs.Running;
+                    OutputsText.ToolTip = RemoteStatus;
                 }
             }
             finally { _suppressUi = false; }
@@ -399,6 +418,7 @@ namespace PromptShow
                     case Key.O: Open_Click(this, new RoutedEventArgs()); return true;
                     case Key.S: Save(); return true;
                     case Key.K: AddMarker_Click(this, new RoutedEventArgs()); return true;
+                    case Key.M: Note_Click(this, new RoutedEventArgs()); return true;
                     case Key.F: case Key.H: Find_Click(this, new RoutedEventArgs()); return true;
                     case Key.OemOpenBrackets: FontSmaller_Click(this, new RoutedEventArgs()); return true;
                     case Key.OemCloseBrackets: FontBigger_Click(this, new RoutedEventArgs()); return true;
@@ -436,11 +456,7 @@ namespace PromptShow
                 case PrompterAction.PrevMarker: JumpRelativeMarker(-1); break;
                 case PrompterAction.NextMarker: JumpRelativeMarker(1); break;
                 case PrompterAction.JumpToCursor: JumpToCursor(); break;
-                case PrompterAction.Blackout:
-                    _blackout = !_blackout;
-                    _preview.SetBlackout(_blackout);
-                    ShowStatus(_blackout ? "Ecrã negro ATIVO (B para mostrar o texto)." : "Texto visível.");
-                    break;
+                case PrompterAction.Blackout: SetBlackout(!_blackout); break;
                 case PrompterAction.ToggleLive: SetLive(!_live); break;
                 case PrompterAction.ExitLive: if (_live) SetLive(false); break;
                 case PrompterAction.ToggleOutputs: SetOutputs(!_outputs.Running); break;
@@ -475,6 +491,13 @@ namespace PromptShow
                 _countdown = _s.CountdownSeconds;
             else
                 _engine.IsPlaying = true;
+        }
+
+        private void SetBlackout(bool on)
+        {
+            _blackout = on;
+            _preview.SetBlackout(on);
+            ShowStatus(on ? "Ecrã negro ATIVO (B para mostrar o texto)." : "Texto visível.");
         }
 
         private void SetSpeed(double v)
@@ -613,7 +636,7 @@ namespace PromptShow
 
         private void UpdateWordCount()
         {
-            int words = DocUtil.WordCount(Editor.Document);
+            int words = DocUtil.WordCount(_preview.View.Document);
             double minutes = words / (double)Math.Max(1, _s.WordsPerMinute);
             WordsText.Text = $"{words} palavras  ·  ~{FormatTime(minutes * 60)} de leitura";
         }
@@ -971,6 +994,7 @@ namespace PromptShow
             if (_live) { ShowStatus("Saia do modo ao vivo (F5) para criar chaves."); return; }
             var p = Editor.CaretPosition.Paragraph;
             if (p == null) { ShowStatus("Ponha o cursor dentro de um parágrafo de texto.", true); return; }
+            if (DocUtil.IsNote(p)) { ShowStatus("Este parágrafo é uma nota técnica (não aparece no teleponto): não pode ter chave.", true); return; }
 
             if (p.Tag is string tag && tag.StartsWith("m:"))
             {
@@ -1138,6 +1162,12 @@ namespace PromptShow
                 var seen = new HashSet<string>();
                 foreach (var p in DocUtil.Paragraphs(Editor.Document))
                 {
+                    if (DocUtil.IsNote(p))
+                    {
+                        if (!DocUtil.HasNoteLook(p)) DocUtil.ApplyNoteStyle(p);
+                        continue;
+                    }
+                    if (DocUtil.HasNoteLook(p)) DocUtil.ClearNoteStyle(p);
                     if (p.Tag is string tag && tag.StartsWith("m:"))
                     {
                         var id = tag.Substring(2);
@@ -1159,6 +1189,146 @@ namespace PromptShow
             }
             catch (Exception ex) { Log.Error("NormalizeMarkers", ex); }
             finally { _normalizing = false; }
+        }
+
+        // =====================================================================
+        //  Technical notes
+        // =====================================================================
+
+        private void Note_Click(object sender, RoutedEventArgs e)
+        {
+            if (_live) { ShowStatus("Saia do modo ao vivo (F5) para editar."); return; }
+            var paras = SelectedParagraphs().ToList();
+            if (paras.Count == 0) return;
+            bool makeNote = !paras.All(DocUtil.IsNote);
+            int skipped = 0;
+            _normalizing = true;
+            Editor.BeginChange();
+            foreach (var p in paras)
+            {
+                if (makeNote)
+                {
+                    if (p.Tag is string t && t.StartsWith("m:")) { skipped++; continue; }
+                    DocUtil.ApplyNoteStyle(p);
+                }
+                else DocUtil.ClearNoteStyle(p);
+            }
+            Editor.EndChange();
+            _normalizing = false;
+            MarkDirty();
+            _syncPending = true;
+            FlushSync();
+            ShowStatus(makeNote
+                ? "Nota técnica: aparece só aqui no editor, nunca no teleponto." + (skipped > 0 ? $" ({skipped} parágrafo(s) com chave ficaram iguais.)" : "")
+                : "O parágrafo voltou a aparecer no teleponto.");
+            Editor.Focus();
+        }
+
+        // =====================================================================
+        //  Remote control (phone, Companion HTTP/OSC, gamepad)
+        // =====================================================================
+
+        private void ApplyRemote()
+        {
+            if (!_s.RemoteEnabled)
+            {
+                _http.Stop();
+                _osc.Stop();
+                return;
+            }
+            _http.Start(_s.HttpPort);
+            _osc.Start(_s.OscPort);
+        }
+
+        public string RemoteStatus
+        {
+            get
+            {
+                if (!_s.RemoteEnabled) return "Controlo remoto desligado";
+                var ips = RemoteCommandParser.LocalAddresses();
+                var http = _http.Error ?? "http://" + (ips.FirstOrDefault() ?? "localhost") + ":" + _s.HttpPort;
+                var osc = _osc.Error ?? "OSC UDP " + _s.OscPort;
+                return $"Telemóvel/Companion: {http}   ·   {osc}" + (_gamepad.Connected ? "   ·   Comando ligado" : "");
+            }
+        }
+
+        void IRemoteTarget.Execute(RemoteCommand cmd, double arg) =>
+            Dispatcher.BeginInvoke(new Action(() => ExecuteRemote(cmd, arg)));
+
+        string IRemoteTarget.StateJson() => _stateJson;
+
+        private void ExecuteRemote(RemoteCommand cmd, double arg)
+        {
+            try
+            {
+                switch (cmd)
+                {
+                    case RemoteCommand.Play: if (!_engine.IsPlaying && _countdown <= 0) StartPlay(true); break;
+                    case RemoteCommand.Pause:
+                        _countdown = 0; _preview.ShowCountdown(null); _engine.IsPlaying = false; break;
+                    case RemoteCommand.PlayPause: TogglePlay(); break;
+                    case RemoteCommand.Forward: Execute(PrompterAction.Forward); break;
+                    case RemoteCommand.Reverse: Execute(PrompterAction.Reverse); break;
+                    case RemoteCommand.Faster: Execute(PrompterAction.SpeedUp); break;
+                    case RemoteCommand.Slower: Execute(PrompterAction.SpeedDown); break;
+                    case RemoteCommand.SpeedPreset:
+                        if (arg >= 1 && arg <= 9) SetSpeed(_s.SpeedForPreset((int)Math.Round(arg)));
+                        break;
+                    case RemoteCommand.SpeedSet: SetSpeed(arg); break;
+                    case RemoteCommand.Start: Execute(PrompterAction.GoToStart); break;
+                    case RemoteCommand.End: Execute(PrompterAction.GoToEnd); break;
+                    case RemoteCommand.LineBack: Execute(PrompterAction.NudgeBack); break;
+                    case RemoteCommand.LineForward: Execute(PrompterAction.NudgeForward); break;
+                    case RemoteCommand.ScreenBack: Execute(PrompterAction.ScreenBack); break;
+                    case RemoteCommand.ScreenForward: Execute(PrompterAction.ScreenForward); break;
+                    case RemoteCommand.Marker:
+                        {
+                            int i = (int)Math.Round(arg) - 1;
+                            if (i >= 0 && i < _markers.Count) JumpToMarker(_markers[i]);
+                            break;
+                        }
+                    case RemoteCommand.MarkerNext: JumpRelativeMarker(1); break;
+                    case RemoteCommand.MarkerPrev: JumpRelativeMarker(-1); break;
+                    case RemoteCommand.Blackout: SetBlackout(!_blackout); break;
+                    case RemoteCommand.BlackoutOn: SetBlackout(true); break;
+                    case RemoteCommand.BlackoutOff: SetBlackout(false); break;
+                    case RemoteCommand.Live: SetLive(!_live); break;
+                    case RemoteCommand.LiveOn: if (!_live) SetLive(true); break;
+                    case RemoteCommand.LiveOff: if (_live) SetLive(false); break;
+                    case RemoteCommand.OutputsOn: if (!_outputs.Running) SetOutputs(true); break;
+                    case RemoteCommand.OutputsOff: if (_outputs.Running) SetOutputs(false); break;
+                    case RemoteCommand.Cursor: JumpToCursor(); break;
+                    case RemoteCommand.Position: _engine.JumpTo(_engine.MaxPosition * Math.Clamp(arg, 0, 100) / 100.0); break;
+                }
+                _stateJson = BuildStateJson();
+            }
+            catch (Exception ex) { Log.Error("Remote " + cmd, ex); }
+        }
+
+        private string BuildStateJson()
+        {
+            int preset = 0;
+            for (int i = 1; i <= 9; i++)
+                if (Math.Abs(_s.SpeedForPreset(i) - _engine.TargetSpeed) < 0.5) { preset = i; break; }
+            double? remaining = _engine.TargetSpeed > 0.5 ? (_engine.MaxPosition - _engine.Position) / _engine.TargetSpeed : null;
+            var state = new
+            {
+                app = "PROMPTSHOW",
+                version = UpdateChecker.CurrentVersionText,
+                playing = _engine.IsPlaying || _countdown > 0,
+                direction = _engine.Direction,
+                speed = Math.Round(_engine.TargetSpeed, 1),
+                preset,
+                progress = Math.Round(_engine.Progress, 4),
+                remainingSeconds = remaining.HasValue ? Math.Round(remaining.Value) : (double?)null,
+                elapsedSeconds = Math.Round(_elapsedSeconds),
+                live = _live,
+                blackout = _blackout,
+                outputs = _outputs.Running,
+                file = _filePath != null ? System.IO.Path.GetFileName(_filePath) : "",
+                markers = _markers.Select((m, i) => new { index = i + 1, name = m.Name, key = m.Shortcut, color = m.Color, missing = m.IsMissing }).ToList()
+            };
+            return System.Text.Json.JsonSerializer.Serialize(state);
         }
 
         // =====================================================================
@@ -1355,6 +1525,9 @@ namespace PromptShow
                 case ".rtf":
                     doc = DocUtil.FromRtfFile(path, _s);
                     DocUtil.NormalizeForPrompter(doc, _s, _s.PasteAdaptColors, _s.PasteNormalizeSize);
+                    break;
+                case ".pdf":
+                    doc = DocUtil.FromPdf(path, _s);
                     break;
                 default:
                     doc = DocUtil.FromPlainText(File.ReadAllText(path), _s);
