@@ -63,6 +63,8 @@ namespace PromptShow.Core
         public int WordsPerMinute { get; set; } = 150;
         public bool EditorFitToPage { get; set; } = true;
         public string LastFolder { get; set; } = "";
+        public bool CheckUpdatesOnStart { get; set; } = true;
+        public string SkippedUpdate { get; set; } = "";
 
         // ---------- Reprodução ----------
         public List<double> SpeedPresets { get; set; } = new() { 15, 30, 50, 75, 100, 135, 175, 225, 300 };

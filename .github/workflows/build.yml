@@ -20,29 +20,30 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Publish (self-contained, single file)
-        run: >
-          dotnet publish src/PromptShow/PromptShow.csproj -c Release -r win-x64
-          --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true
-          -o publish
-
-      - name: Package
+      - name: Version
+        id: ver
         shell: pwsh
         run: |
-          Copy-Item README.md publish/ -ErrorAction SilentlyContinue
-          Copy-Item LICENSE publish/ -ErrorAction SilentlyContinue
-          Compress-Archive -Path publish/* -DestinationPath PROMPTSHOW-win-x64.zip
+          if ("${{ github.ref }}" -like "refs/tags/v*") { $v = "${{ github.ref_name }}".TrimStart('v') } else { $v = "0.0.0" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Publish
+        run: dotnet publish src/PromptShow/PromptShow.csproj -c Release -r win-x64 --self-contained true -p:Version=${{ steps.ver.outputs.version }} -o publish
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} installer\PROMPTSHOW.iss
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PROMPTSHOW-win-x64
-          path: PROMPTSHOW-win-x64.zip
+          name: PROMPTSHOW-${{ steps.ver.outputs.version }}
+          path: dist/*.exe
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: PROMPTSHOW-win-x64.zip
+          files: dist/*.exe
+          generate_release_notes: true

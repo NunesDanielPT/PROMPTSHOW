@@ -61,6 +61,10 @@ namespace PromptShow.Dialogs
 
         public AppSettings? Result { get; private set; }
 
+        public event Action? CheckUpdatesRequested;
+
+        private void CheckUpdates_Click(object sender, RoutedEventArgs e) => CheckUpdatesRequested?.Invoke();
+
         public SettingsWindow(AppSettings current, List<MarkerInfo> markers, bool outputsRunning)
         {
             InitializeComponent();
@@ -90,7 +94,7 @@ namespace PromptShow.Dialogs
             KeysList.ItemsSource = _keyRows;
             MarkersKeysList.ItemsSource = markers;
 
-            VersionText.Text = "Versão " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "0.1.0");
+            VersionText.Text = "Versão " + UpdateChecker.CurrentVersionText;
 
             RefreshScreens();
             PreviewKeyDown += OnPreviewKeyDown;

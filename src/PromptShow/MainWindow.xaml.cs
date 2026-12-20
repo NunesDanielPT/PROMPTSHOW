@@ -131,6 +131,68 @@ namespace PromptShow
             _uiTimer.Start();
             _autosaveTimer.Start();
             Editor.Focus();
+
+            if (_s.CheckUpdatesOnStart)
+                Dispatcher.BeginInvoke(new Action(() => _ = CheckUpdatesAsync(false)), DispatcherPriority.ApplicationIdle);
+        }
+
+        // =====================================================================
+        //  Updates
+        // =====================================================================
+
+        private bool _updating;
+
+        public async System.Threading.Tasks.Task CheckUpdatesAsync(bool manual)
+        {
+            if (_updating) return;
+            var info = await UpdateChecker.CheckAsync();
+            if (info == null)
+            {
+                if (manual)
+                    MessageBox.Show(this, $"Já tem a versão mais recente ({UpdateChecker.CurrentVersionText}).", "PROMPTSHOW",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // never interrupt a live show with a dialog
+            if (!manual && (_live || _outputs.Running || _engine.IsPlaying))
+            {
+                ShowStatus($"Há uma atualização disponível: {info.Tag} (Definições › Sobre › Procurar atualizações).", true);
+                return;
+            }
+            if (!manual && _s.SkippedUpdate == info.Tag) return;
+
+            var notes = string.IsNullOrWhiteSpace(info.Notes) ? "" :
+                "\n\nNovidades:\n" + (info.Notes.Length > 600 ? info.Notes.Substring(0, 600) + "…" : info.Notes);
+            var r = MessageBox.Show(this,
+                $"Está disponível o PROMPTSHOW {info.Tag} (tem a {UpdateChecker.CurrentVersionText}).{notes}\n\n" +
+                "Quer atualizar agora?\n\nSim = descarregar e instalar (o programa reabre sozinho)\nNão = agora não\nCancelar = não perguntar por esta versão",
+                "Atualização disponível", MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
+
+            if (r == MessageBoxResult.Cancel) { _s.SkippedUpdate = info.Tag; SettingsStore.Save(_s); return; }
+            if (r != MessageBoxResult.Yes) return;
+            if (!ConfirmDiscard()) return;
+
+            _updating = true;
+            try
+            {
+                ShowStatus("A descarregar a atualização…");
+                bool launched = await UpdateChecker.DownloadAndRunAsync(info,
+                    new Progress<double>(p => StatusText.Text = $"A descarregar a atualização… {p:P0}"));
+                if (launched)
+                {
+                    _dirty = false;
+                    _outputs.Stop();
+                    SettingsStore.Save(_s);
+                    try { File.Delete(ProjectFile.LockPath); } catch { }
+                    Application.Current.Shutdown();
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowError("A atualização falhou", ex);
+            }
+            finally { _updating = false; }
         }
 
         private void OnClosing(object? sender, CancelEventArgs e)
@@ -184,6 +246,7 @@ namespace PromptShow
         private void Settings_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new SettingsWindow(_s, _markers.ToList(), _outputs.Running) { Owner = this };
+            dlg.CheckUpdatesRequested += () => _ = CheckUpdatesAsync(true);
             if (dlg.ShowDialog() == true && dlg.Result != null)
             {
                 _s = dlg.Result;

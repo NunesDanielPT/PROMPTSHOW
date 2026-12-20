@@ -66,6 +66,11 @@
                     <CheckBox Content="Pedir confirmação para sair enquanto está ao vivo" IsChecked="{Binding ConfirmExit}"/>
                     <TextBlock Style="{StaticResource Hint}" Text="Se o programa fechar de forma inesperada, ao abrir de novo oferece a recuperação do último guião. Os erros ficam registados em logs."/>
                     <Button Content="Abrir pasta de dados e logs" HorizontalAlignment="Left" Margin="0,6,0,0" Click="OpenDataFolder_Click"/>
+
+                    <TextBlock Text="ATUALIZAÇÕES" Style="{StaticResource SectionTitle}" Margin="0,18,0,6"/>
+                    <CheckBox Content="Ao abrir o programa, procurar atualizações e perguntar se quero instalar" IsChecked="{Binding CheckUpdatesOnStart}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="Durante o modo ao vivo ou com saídas ligadas nunca aparece nenhuma janela: só um aviso discreto na barra de estado."/>
+                    <Button Content="Procurar atualizações agora" HorizontalAlignment="Left" Margin="0,6,0,0" Click="CheckUpdates_Click"/>
                 </StackPanel>
             </ScrollViewer>
 
@@ -326,6 +331,7 @@
                     <TextBlock Margin="0,14,0,0">
                         <Hyperlink NavigateUri="https://github.com/NunesDanielPT/PROMPTSHOW" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource Accent2Brush}">github.com/NunesDanielPT/PROMPTSHOW</Hyperlink>
                     </TextBlock>
+                    <Button Content="Procurar atualizações" HorizontalAlignment="Left" Margin="0,16,0,0" Click="CheckUpdates_Click"/>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,30,0,0" Text="NDI® is a registered trademark of Vizrt NDI AB. Blackmagic Design and DeckLink are trademarks of Blackmagic Design Pty. Ltd."/>
                 </StackPanel>
             </ScrollViewer>
