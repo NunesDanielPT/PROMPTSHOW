@@ -62,6 +62,41 @@ namespace PromptShow.Dialogs
         public AppSettings? Result { get; private set; }
 
         public event Action? CheckUpdatesRequested;
+        public event Action? IntroRequested;
+
+        private void Intro_Click(object sender, RoutedEventArgs e) => IntroRequested?.Invoke();
+
+        private void RefreshVoiceStatus()
+        {
+            var lang = VoiceLangCombo.SelectedValue as string ?? _w.VoiceLanguage;
+            bool ok = Voice.VoiceInstaller.IsInstalled(lang);
+            VoiceStatus.Text = ok
+                ? $"Instalado ✓  ({Voice.VoiceInstaller.InstalledBytes() / 1048576.0:0} MB em {Voice.VoiceInstaller.Root})"
+                : "Ainda não instalado. Será descarregado quando ativar e guardar (ou já, com o botão abaixo).";
+            VoiceInstallButton.Content = ok ? "Reinstalar" : "Descarregar agora";
+            VoiceRemoveButton.IsEnabled = System.IO.Directory.Exists(Voice.VoiceInstaller.Root) && Voice.VoiceInstaller.InstalledBytes() > 0;
+        }
+
+        private void VoiceLang_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (IsLoaded) RefreshVoiceStatus(); }
+
+        private void VoiceInstall_Click(object sender, RoutedEventArgs e)
+        {
+            var lang = VoiceLangCombo.SelectedValue as string ?? _w.VoiceLanguage;
+            var w = new VoiceSetupWindow(lang) { Owner = this };
+            w.ShowDialog();
+            RefreshVoiceStatus();
+        }
+
+        private void VoiceRemove_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show(this, "Apagar o motor e os modelos de voz deste computador?", "Seguir a voz", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            try { Voice.VoiceInstaller.Uninstall(); }
+            catch (Exception ex) { MessageBox.Show(this, "Não foi possível apagar (o motor pode estar em uso; desligue a voz e reinicie o programa).\n\n" + ex.Message); }
+            _w.VoiceEnabled = false;
+            DataContext = null;
+            DataContext = _w;
+            RefreshVoiceStatus();
+        }
 
         private void CheckUpdates_Click(object sender, RoutedEventArgs e) => CheckUpdatesRequested?.Invoke();
 
@@ -79,6 +114,9 @@ namespace PromptShow.Dialogs
             RotationCombo.ItemsSource = new[] { 0, 90, 180, 270 };
             ResCombo.ItemsSource = Resolutions.Select(r => r.label).ToList();
             DeckLinkModeCombo.ItemsSource = DeckLinkInterop.Modes;
+            VoiceLangCombo.ItemsSource = Voice.VoiceInstaller.Models;
+            var mics = Voice.VoiceFollower.Devices();
+            VoiceDeviceCombo.ItemsSource = mics.Count > 0 ? mics : new List<string> { "(nenhum microfone encontrado)" };
             var ips = Remote.RemoteCommandParser.LocalAddresses();
             RemoteUrls.Text = ips.Length == 0 ? $"http://localhost:{_w.HttpPort}" : string.Join("\n", ips.Select(ip => $"http://{ip}:{_w.HttpPort}"));
 
@@ -119,6 +157,8 @@ namespace PromptShow.Dialogs
             PanelOutputs.Visibility = tag == "Outputs" ? Visibility.Visible : Visibility.Collapsed;
             PanelKeys.Visibility = tag == "Keys" ? Visibility.Visible : Visibility.Collapsed;
             PanelRemote.Visibility = tag == "Remote" ? Visibility.Visible : Visibility.Collapsed;
+            PanelVoice.Visibility = tag == "Voice" ? Visibility.Visible : Visibility.Collapsed;
+            if (tag == "Voice") RefreshVoiceStatus();
             PanelAbout.Visibility = tag == "About" ? Visibility.Visible : Visibility.Collapsed;
         }
 

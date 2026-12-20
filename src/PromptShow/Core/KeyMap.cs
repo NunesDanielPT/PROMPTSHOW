@@ -25,7 +25,8 @@ namespace PromptShow.Core
         Blackout,
         ToggleLive,
         ExitLive,
-        ToggleOutputs
+        ToggleOutputs,
+        ToggleVoice
     }
 
     /// <summary>A single key + modifiers, e.g. "Shift+A", "Space", "NumPad1".</summary>
@@ -118,6 +119,7 @@ namespace PromptShow.Core
             [nameof(PrompterAction.ToggleLive)] = "F5",
             [nameof(PrompterAction.ExitLive)] = "Escape",
             [nameof(PrompterAction.ToggleOutputs)] = "F8",
+            [nameof(PrompterAction.ToggleVoice)] = "F7",
         };
 
         public static string Label(PrompterAction a) => a switch
@@ -140,12 +142,13 @@ namespace PromptShow.Core
             PrompterAction.ToggleLive => "Entrar/sair do modo ao vivo",
             PrompterAction.ExitLive => "Sair do modo ao vivo",
             PrompterAction.ToggleOutputs => "Ligar/desligar saídas",
+            PrompterAction.ToggleVoice => "Seguir a voz (ligar/desligar)",
             >= PrompterAction.Speed1 and <= PrompterAction.Speed9 => $"Velocidade {(int)a - (int)PrompterAction.Speed1 + 1}",
             _ => a.ToString()
         };
 
         /// <summary>Global actions work even while typing in the editor.</summary>
-        public static bool IsGlobal(PrompterAction a) => a is PrompterAction.ToggleLive or PrompterAction.ToggleOutputs;
+        public static bool IsGlobal(PrompterAction a) => a is PrompterAction.ToggleLive or PrompterAction.ToggleOutputs or PrompterAction.ToggleVoice;
 
         public static List<KeySpec> ParseList(string? text)
         {

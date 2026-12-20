@@ -20,6 +20,7 @@ using PromptShow.Dialogs;
 using PromptShow.Engine;
 using PromptShow.Output;
 using PromptShow.Remote;
+using PromptShow.Voice;
 
 namespace PromptShow
 {
@@ -57,6 +58,15 @@ namespace PromptShow
         private readonly OscServer _osc;
         private readonly Gamepad _gamepad = new();
         private volatile string _stateJson = "{}";
+        private readonly VoiceFollower _voice = new();
+        private readonly ScriptAligner _aligner = new();
+        private TextPointer[] _wordPtrs = Array.Empty<TextPointer>();
+        private string[] _wordRaw = Array.Empty<string>();
+        private double[] _wordY = Array.Empty<double>();
+        private bool _voiceOn;
+        private double? _voiceTarget;
+        private double _voiceLevel;
+        private DateTime _lastHeard;
 
         public MainWindow()
         {
@@ -139,8 +149,13 @@ namespace PromptShow
             _autosaveTimer.Start();
             Editor.Focus();
 
-            if (_s.CheckUpdatesOnStart)
+            if (!_s.IntroSeen)
+                Dispatcher.BeginInvoke(new Action(ShowIntro), DispatcherPriority.ApplicationIdle);
+            else if (_s.CheckUpdatesOnStart)
                 Dispatcher.BeginInvoke(new Action(() => _ = CheckUpdatesAsync(false)), DispatcherPriority.ApplicationIdle);
+
+            _voice.Heard += (w, f) => Dispatcher.BeginInvoke(new Action(() => OnHeard(w, f)));
+            _voice.Level += l => _voiceLevel = Math.Max(_voiceLevel * 0.8, l);
         }
 
         // =====================================================================
@@ -219,6 +234,7 @@ namespace PromptShow
             _outputs.Stop();
             _http.Stop();
             _osc.Stop();
+            _voice.Stop();
             SettingsStore.Save(_s);
             try { File.Delete(ProjectFile.LockPath); } catch { }
         }
@@ -257,12 +273,18 @@ namespace PromptShow
         {
             var dlg = new SettingsWindow(_s, _markers.ToList(), _outputs.Running) { Owner = this };
             dlg.CheckUpdatesRequested += () => _ = CheckUpdatesAsync(true);
+            dlg.IntroRequested += () => { dlg.Close(); Dispatcher.BeginInvoke(new Action(ShowIntro)); };
             if (dlg.ShowDialog() == true && dlg.Result != null)
             {
+                bool wasVoice = _s.VoiceEnabled, oldLang = _s.VoiceLanguage != dlg.Result.VoiceLanguage, oldDev = _s.VoiceDevice != dlg.Result.VoiceDevice;
                 _s = dlg.Result;
                 SettingsStore.Save(_s);
                 ApplySettings();
                 ShowStatus("Definições aplicadas.");
+                if (!_s.VoiceEnabled && _voiceOn) SetVoice(false);
+                else if (_s.VoiceEnabled && !VoiceInstaller.IsInstalled(_s.VoiceLanguage)) Dispatcher.BeginInvoke(new Action(() => EnsureVoiceInstalled()));
+                else if (_voiceOn && (oldLang || oldDev)) { SetVoice(false); SetVoice(true); }
+                else if (_s.VoiceEnabled && !wasVoice) ShowStatus("Seguir a voz ativado: carregue em F7 (ou no botão VOZ) para ligar.");
             }
         }
 
@@ -299,6 +321,12 @@ namespace PromptShow
                 catch (Exception ex) { Log.Error("Gamepad", ex); _s.GamepadEnabled = false; }
             }
 
+            if (_voiceOn && _voiceTarget.HasValue)
+            {
+                double diff = _voiceTarget.Value - _engine.Position;
+                if (Math.Abs(diff) > 0.3) _engine.JumpTo(_engine.Position + diff * Math.Min(1, dt * _s.VoiceSmoothing));
+            }
+
             _engine.Tick(dt);
             if (_engine.IsPlaying) _elapsedSeconds += Math.Min(dt, 0.1);
             _preview.SetPosition(_engine.Position);
@@ -333,6 +361,13 @@ namespace PromptShow
                     _presetButtons[i].Foreground = on ? Brushes.Black : (Brush)FindResource("TextBrush");
                 }
 
+                if (_voiceOn)
+                {
+                    VoiceLevel.Width = Math.Clamp(_voiceLevel * 1.6, 0, 1) * 40;
+                    _voiceLevel *= 0.85;
+                    if (_voice.Error != null) VoiceText.Text = _voice.Error;
+                    else if ((DateTime.Now - _lastHeard).TotalSeconds > 4 && _lastHeard != default) VoiceText.Text = "à espera da voz…";
+                }
                 if (_uiCounter % 3 == 0) _stateJson = BuildStateJson();
 
                 if (++_uiCounter % 5 == 0)
@@ -434,6 +469,11 @@ namespace PromptShow
 
         private void Execute(PrompterAction a)
         {
+            if (_voiceOn && a is PrompterAction.PlayPause or PrompterAction.Forward or PrompterAction.Reverse)
+            {
+                SetVoice(false);
+                ShowStatus("Voz desligada: passou para controlo manual.");
+            }
             switch (a)
             {
                 case PrompterAction.PlayPause: TogglePlay(); break;
@@ -460,11 +500,15 @@ namespace PromptShow
                 case PrompterAction.ToggleLive: SetLive(!_live); break;
                 case PrompterAction.ExitLive: if (_live) SetLive(false); break;
                 case PrompterAction.ToggleOutputs: SetOutputs(!_outputs.Running); break;
+                case PrompterAction.ToggleVoice: SetVoice(!_voiceOn); break;
                 default:
                     if (a >= PrompterAction.Speed1 && a <= PrompterAction.Speed9)
                         SetSpeed(_s.SpeedForPreset(a - PrompterAction.Speed1 + 1));
                     break;
             }
+            if (_voiceOn && a is PrompterAction.GoToStart or PrompterAction.GoToEnd or PrompterAction.JumpToCursor
+                    or PrompterAction.ScreenBack or PrompterAction.ScreenForward or PrompterAction.NudgeBack or PrompterAction.NudgeForward)
+                Dispatcher.BeginInvoke(new Action(ResyncAligner), DispatcherPriority.Background);
         }
 
         // =====================================================================
@@ -603,6 +647,7 @@ namespace PromptShow
                 _engine.JumpTo(Math.Min(_engine.Position, _engine.MaxPosition));
                 _outputs.SetDocument(CloneForOutput, _s, _engine.Position);
                 UpdateWordCount();
+                if (_voiceOn) RebuildVoiceWords(true);
             }
             catch (Exception ex)
             {
@@ -1097,6 +1142,7 @@ namespace PromptShow
             var pos = _preview.ParagraphPosition(idx);
             if (pos == null) return;
             _engine.JumpTo(pos.Value);
+            if (_voiceOn) ResyncAligner();
             ShowStatus($"Chave: {m.Name}");
             _ignoreMarkerSelection = true;
             MarkersList.SelectedItem = m;
@@ -1189,6 +1235,167 @@ namespace PromptShow
             }
             catch (Exception ex) { Log.Error("NormalizeMarkers", ex); }
             finally { _normalizing = false; }
+        }
+
+        // =====================================================================
+        //  Voice following
+        // =====================================================================
+
+        private void VoiceToggle_Click(object sender, RoutedEventArgs e) => SetVoice(VoiceToggle.IsChecked == true);
+
+        /// <summary>Makes sure the engine is there; downloads it (with a visible log) only now that the user asked for it.</summary>
+        private bool EnsureVoiceInstalled()
+        {
+            if (VoiceInstaller.IsInstalled(_s.VoiceLanguage)) return true;
+            var w = new VoiceSetupWindow(_s.VoiceLanguage) { Owner = this };
+            w.ShowDialog();
+            bool ok = VoiceInstaller.IsInstalled(_s.VoiceLanguage);
+            if (ok && !_s.VoiceEnabled) { _s.VoiceEnabled = true; SettingsStore.Save(_s); }
+            return ok;
+        }
+
+        private void SetVoice(bool on)
+        {
+            if (on == _voiceOn) { VoiceToggle.IsChecked = _voiceOn; return; }
+            if (on)
+            {
+                if (!EnsureVoiceInstalled()) { VoiceToggle.IsChecked = false; ShowStatus("Seguir a voz não foi instalado."); return; }
+                FlushSync();
+                _countdown = 0;
+                _preview.ShowCountdown(null);
+                _engine.IsPlaying = false;
+                _voiceOn = true;
+                RebuildVoiceWords(false);
+                ResyncAligner();
+                _voiceTarget = null;
+                _lastHeard = default;
+                if (!_voice.Start(_s.VoiceLanguage, _s.VoiceDevice, _wordRaw))
+                {
+                    _voiceOn = false;
+                    VoiceToggle.IsChecked = false;
+                    ShowStatus(_voice.Error ?? "Não foi possível ligar a voz.", true);
+                    return;
+                }
+                VoicePanel.Visibility = Visibility.Visible;
+                VoiceText.Text = "a ouvir…";
+                ShowStatus("VOZ: o texto segue o apresentador. Espaço ou setas voltam ao controlo manual.");
+            }
+            else
+            {
+                _voice.Stop();
+                _voiceOn = false;
+                _voiceTarget = null;
+                VoicePanel.Visibility = Visibility.Collapsed;
+            }
+            VoiceToggle.IsChecked = _voiceOn;
+        }
+
+        private void RebuildVoiceWords(bool updateRecognizer)
+        {
+            try
+            {
+                _preview.UpdateLayout();
+                var (norm, raw, ptrs) = _preview.CollectWords();
+                _wordPtrs = ptrs;
+                _wordRaw = raw;
+                _wordY = Enumerable.Repeat(double.NaN, ptrs.Length).ToArray();
+                _aligner.SetScript(norm);
+                if (updateRecognizer)
+                {
+                    var words = raw;
+                    System.Threading.Tasks.Task.Run(() => _voice.SetVocabulary(words));
+                }
+            }
+            catch (Exception ex) { Log.Error("Voice words", ex); }
+        }
+
+        private double WordY(int i)
+        {
+            if (i < 0 || i >= _wordY.Length) return _engine.Position;
+            if (double.IsNaN(_wordY[i])) _wordY[i] = _preview.PointerPosition(_wordPtrs[i]) ?? _engine.Position;
+            return _wordY[i];
+        }
+
+        /// <summary>After a jump, tells the aligner which word is now on the reading line.</summary>
+        private void ResyncAligner()
+        {
+            if (_wordPtrs.Length == 0) return;
+            double pos = _engine.Position - 2;
+            int lo = 0, hi = _wordPtrs.Length - 1;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (WordY(mid) < pos) lo = mid + 1; else hi = mid;
+            }
+            _aligner.Current = lo;
+            _voiceTarget = null;
+        }
+
+        private void OnHeard(string[] words, bool final)
+        {
+            if (!_voiceOn) return;
+            int idx = _aligner.Align(words);
+            var tail = string.Join(" ", words.Skip(Math.Max(0, words.Length - 6)));
+            if (idx >= 0)
+            {
+                _voiceTarget = WordY(idx);
+                _lastHeard = DateTime.Now;
+                VoiceText.Text = "“…" + tail + "”";
+            }
+            else VoiceText.Text = "fora do guião: “…" + tail + "”";
+        }
+
+        // =====================================================================
+        //  Introduction & example script
+        // =====================================================================
+
+        private void Intro_Click(object sender, RoutedEventArgs e) => ShowIntro();
+
+        private void ShowIntro()
+        {
+            var w = new IntroWindow { Owner = this };
+            w.ShowDialog();
+            if (!_s.IntroSeen) { _s.IntroSeen = true; SettingsStore.Save(_s); }
+            if (w.OpenExample && ConfirmDiscard())
+            {
+                var (doc, markers) = ExampleDocument();
+                _filePath = null;
+                LoadDocument(doc, markers);
+                ShowStatus("Guião de exemplo aberto. Experimente: F5, Espaço, 1–9, Shift+A/B/C.");
+            }
+        }
+
+        private (FlowDocument doc, List<MarkerInfo> markers) ExampleDocument()
+        {
+            var doc = DocUtil.CreateEmpty(_s);
+            doc.Blocks.Clear();
+            var markers = new List<MarkerInfo>
+            {
+                new() { Name = "Abertura", Key = "Shift+A", Color = "#FF4D6D" },
+                new() { Name = "Entrevista", Key = "Shift+B", Color = "#FFB020" },
+                new() { Name = "Fecho", Key = "Shift+C", Color = "#3DDC84" },
+            };
+            Paragraph P(string text, string? color = null, bool bold = false)
+            {
+                var r = new Run(text);
+                if (color != null) r.Foreground = (Brush)new BrushConverter().ConvertFromString(color)!;
+                if (bold) r.FontWeight = FontWeights.Bold;
+                var p = new Paragraph(r) { Margin = new Thickness(0, 0, 0, Math.Round(_s.DefaultFontSize * 0.4)) };
+                doc.Blocks.Add(p);
+                return p;
+            }
+            DocUtil.ApplyMarkerStyle(P("Boa noite e bem-vindos ao grande final da temporada!", "#FFB020", true), markers[0]);
+            P("Esta noite temos três convidados e muita música ao vivo.");
+            P("Antes de começar, um obrigado enorme a toda a equipa que tornou isto possível.");
+            DocUtil.ApplyNoteStyle(P("NOTA: câmara 2 no plano geral quando o público aplaudir. (Esta nota só aparece no editor.)", "#9FD3FF"));
+            DocUtil.ApplyMarkerStyle(P("O nosso primeiro convidado dispensa apresentações.", null, true), markers[1]);
+            P("Trinta anos de carreira, e continua a encher todas as salas por onde passa.");
+            P("Por favor, recebam-no com um grande aplauso!");
+            P("Obrigado por ter vindo. Conte-nos como tudo começou.");
+            DocUtil.ApplyMarkerStyle(P("Chegámos ao fim de mais uma noite.", "#3DDC84", true), markers[2]);
+            P("Obrigado por estarem connosco, em casa e aqui na sala.");
+            P("Até para a semana, e boa noite!");
+            return (doc, markers);
         }
 
         // =====================================================================
@@ -1299,6 +1506,9 @@ namespace PromptShow
                     case RemoteCommand.OutputsOff: if (_outputs.Running) SetOutputs(false); break;
                     case RemoteCommand.Cursor: JumpToCursor(); break;
                     case RemoteCommand.Position: _engine.JumpTo(_engine.MaxPosition * Math.Clamp(arg, 0, 100) / 100.0); break;
+                    case RemoteCommand.Voice: SetVoice(!_voiceOn); break;
+                    case RemoteCommand.VoiceOn: if (!_voiceOn) SetVoice(true); break;
+                    case RemoteCommand.VoiceOff: if (_voiceOn) SetVoice(false); break;
                 }
                 _stateJson = BuildStateJson();
             }
@@ -1325,6 +1535,7 @@ namespace PromptShow
                 live = _live,
                 blackout = _blackout,
                 outputs = _outputs.Running,
+                voice = _voiceOn,
                 file = _filePath != null ? System.IO.Path.GetFileName(_filePath) : "",
                 markers = _markers.Select((m, i) => new { index = i + 1, name = m.Name, key = m.Shortcut, color = m.Color, missing = m.IsMissing }).ToList()
             };

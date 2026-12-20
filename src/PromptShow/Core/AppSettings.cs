@@ -75,6 +75,15 @@ namespace PromptShow.Core
         public int HttpPort { get; set; } = 8095;
         public int OscPort { get; set; } = 9095;
         public bool GamepadEnabled { get; set; } = true;
+
+        // ---------- Voz ----------
+        public bool VoiceEnabled { get; set; }
+        public string VoiceLanguage { get; set; } = "pt";
+        public int VoiceDevice { get; set; }
+        public double VoiceSmoothing { get; set; } = 3.5;
+
+        // ---------- Introdução ----------
+        public bool IntroSeen { get; set; }
         public string SkippedUpdate { get; set; } = "";
 
         // ---------- Reprodução ----------
@@ -154,6 +163,9 @@ namespace PromptShow.Core
             WordsPerMinute = Math.Clamp(WordsPerMinute, 40, 400);
             Acceleration = Math.Clamp(Acceleration, 0, 20000);
             HttpPort = Math.Clamp(HttpPort, 1024, 65535);
+            VoiceDevice = Math.Max(0, VoiceDevice);
+            VoiceSmoothing = Math.Clamp(VoiceSmoothing, 0.5, 12);
+            if (VoiceLanguage != "pt" && VoiceLanguage != "en") VoiceLanguage = "pt";
             OscPort = Math.Clamp(OscPort, 1024, 65535);
             Outputs ??= new();
             foreach (var o in Outputs)

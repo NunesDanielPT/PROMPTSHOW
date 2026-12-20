@@ -45,8 +45,14 @@
                     <ToggleButton x:Name="OutputsToggle" Click="OutputsToggle_Click" Margin="4,0" Padding="14,6" ToolTip="Ligar/desligar todas as saídas (F8)">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Margin="0,0,8,0"/><TextBlock Text="SAÍDAS  (F8)" FontWeight="SemiBold"/></StackPanel>
                     </ToggleButton>
+                    <ToggleButton x:Name="VoiceToggle" Click="VoiceToggle_Click" Margin="4,0" Padding="14,6" ToolTip="Seguir a voz do apresentador (F7). O motor só é descarregado quando ativar.">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE720;" Margin="0,0,8,0"/><TextBlock Text="VOZ  (F7)" FontWeight="SemiBold"/></StackPanel>
+                    </ToggleButton>
                     <Button Click="Settings_Click" Margin="4,0" Padding="12,6" ToolTip="Definições">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE713;" Margin="0,0,8,0"/><TextBlock Text="Definições"/></StackPanel>
+                    </Button>
+                    <Button Click="Intro_Click" Margin="4,0" Padding="10,6" ToolTip="Introdução: como usar o PROMPTSHOW" Style="{StaticResource IconButton}">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE897;" FontSize="17"/>
                     </Button>
                 </StackPanel>
             </DockPanel>
@@ -241,6 +247,13 @@
         <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,5">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" Text="PROMPTSHOW · Daniel Nunes · ShowKit" Margin="16,0,0,0"/>
+                <StackPanel x:Name="VoicePanel" DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE720;" Foreground="{StaticResource AccentBrush}" FontSize="13" Margin="0,0,6,0"/>
+                    <Border Width="40" Height="6" CornerRadius="3" Background="{StaticResource Panel2Brush}" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Border x:Name="VoiceLevel" Width="0" HorizontalAlignment="Left" CornerRadius="3" Background="{StaticResource OkBrush}"/>
+                    </Border>
+                    <TextBlock x:Name="VoiceText" Foreground="{StaticResource MutedBrush}" MaxWidth="320" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
                 <TextBlock x:Name="WordsText" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" Margin="16,0,0,0"/>
                 <TextBlock x:Name="OutputsText" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="560"/>
                 <TextBlock x:Name="StatusText" TextTrimming="CharacterEllipsis"/>

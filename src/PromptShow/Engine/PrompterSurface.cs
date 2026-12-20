@@ -148,6 +148,48 @@ namespace PromptShow.Engine
             return Math.Max(0, top - r.Height * 0.5 * _textScale);
         }
 
+        /// <summary>Every word shown on the prompter, in order: accent-free form (for matching), lower-case form (for the recogniser vocabulary) and its position in the text.</summary>
+        public (string[] norm, string[] raw, TextPointer[] ptrs) CollectWords()
+        {
+            var norm = new System.Collections.Generic.List<string>();
+            var raw = new System.Collections.Generic.List<string>();
+            var ptrs = new System.Collections.Generic.List<TextPointer>();
+            var rx = new System.Text.RegularExpressions.Regex(@"[\p{L}\p{N}]+");
+            foreach (var p in DocUtil.PromptParagraphs(_view.Document))
+            {
+                var nav = p.ContentStart;
+                while (nav != null && nav.CompareTo(p.ContentEnd) < 0)
+                {
+                    if (nav.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.Text)
+                    {
+                        var run = nav.GetTextInRun(LogicalDirection.Forward);
+                        foreach (System.Text.RegularExpressions.Match m in rx.Matches(run))
+                        {
+                            var ptr = nav.GetPositionAtOffset(m.Index);
+                            if (ptr == null) continue;
+                            raw.Add(m.Value.ToLowerInvariant());
+                            norm.Add(Voice.VoiceFollower.Normalize(m.Value));
+                            ptrs.Add(ptr);
+                        }
+                    }
+                    nav = nav.GetNextContextPosition(LogicalDirection.Forward);
+                }
+            }
+            return (norm.ToArray(), raw.ToArray(), ptrs.ToArray());
+        }
+
+        /// <summary>Page-pixel position that puts the line containing <paramref name="p"/> on the reading line.</summary>
+        public double? PointerPosition(TextPointer p)
+        {
+            try
+            {
+                var r = p.GetCharacterRect(LogicalDirection.Forward);
+                if (r.IsEmpty || double.IsInfinity(r.Top)) return null;
+                return Math.Max(0, r.Top * _textScale);
+            }
+            catch { return null; }
+        }
+
         public void SetBlackout(bool on)
         {
             _canvas.Opacity = on ? 0 : 1;

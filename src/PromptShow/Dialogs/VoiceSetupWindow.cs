@@ -1,0 +1,117 @@
+using System;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using PromptShow.Voice;
+
+namespace PromptShow.Dialogs
+{
+    /// <summary>Downloads the voice engine + model on demand, showing a live log. DialogResult = true when installed.</summary>
+    public sealed class VoiceSetupWindow : Window
+    {
+        private readonly string _lang;
+        private readonly TextBox _log = new()
+        {
+            IsReadOnly = true, FontFamily = new FontFamily("Consolas"), FontSize = 12.5, TextWrapping = TextWrapping.NoWrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalContentAlignment = VerticalAlignment.Top, Padding = new Thickness(10)
+        };
+        private readonly ProgressBar _bar = new() { Height = 8, Minimum = 0, Maximum = 1, Margin = new Thickness(0, 12, 0, 0) };
+        private readonly Button _start, _cancel;
+        private CancellationTokenSource? _cts;
+        private bool _done;
+
+        public VoiceSetupWindow(string lang)
+        {
+            _lang = lang;
+            var model = VoiceInstaller.ModelFor(lang);
+            Title = "Seguir a voz — instalar";
+            Width = 720;
+            Height = 520;
+            MinWidth = 560;
+            MinHeight = 400;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            ShowInTaskbar = false;
+            Background = (Brush)Application.Current.FindResource("BgBrush");
+            Foreground = (Brush)Application.Current.FindResource("TextBrush");
+            FontFamily = new FontFamily("Segoe UI");
+            FontSize = 13;
+
+            var root = new DockPanel { Margin = new Thickness(20) };
+            var head = new StackPanel();
+            head.Children.Add(new TextBlock { Text = "Para seguir a voz é preciso descarregar:", FontSize = 16, FontWeight = FontWeights.SemiBold });
+            head.Children.Add(new TextBlock
+            {
+                Text = $"•  Motor de reconhecimento de voz Vosk (offline, Apache-2.0)\n•  Modelo de voz em {model.Label} (~{model.SizeMb} MB)\n\n" +
+                       "Só é descarregado agora, porque ativou esta opção. Depois de instalado funciona sem internet. " +
+                       "Fica em " + VoiceInstaller.Root + " e pode ser apagado em Definições › Voz.",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = (Brush)Application.Current.FindResource("MutedBrush"),
+                Margin = new Thickness(0, 6, 0, 12)
+            });
+            DockPanel.SetDock(head, Dock.Top);
+            root.Children.Add(head);
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+            _cancel = new Button { Content = "Cancelar", MinWidth = 100, Margin = new Thickness(0, 0, 8, 0) };
+            _start = new Button { Content = "Descarregar", MinWidth = 140, Style = (Style)Application.Current.FindResource("AccentButton"), IsDefault = true };
+            _cancel.Click += (_, _) => { if (_cts != null && !_done) _cts.Cancel(); else Close(); };
+            _start.Click += Start_Click;
+            buttons.Children.Add(_cancel);
+            buttons.Children.Add(_start);
+            DockPanel.SetDock(buttons, Dock.Bottom);
+            root.Children.Add(buttons);
+
+            DockPanel.SetDock(_bar, Dock.Bottom);
+            root.Children.Add(_bar);
+            root.Children.Add(_log);
+            Content = root;
+
+            Append(VoiceInstaller.IsInstalled(lang) ? "Já está tudo instalado." : "Carregue em Descarregar para começar.");
+            Closing += (_, e) => { if (_cts != null && !_done) { _cts.Cancel(); } };
+        }
+
+        private void Append(string line)
+        {
+            _log.AppendText($"{DateTime.Now:HH:mm:ss}  {line}{Environment.NewLine}");
+            _log.ScrollToEnd();
+        }
+
+        private async void Start_Click(object sender, RoutedEventArgs e)
+        {
+            if (_done) { DialogResult = true; return; }
+            _start.IsEnabled = false;
+            _cts = new CancellationTokenSource();
+            var log = new Progress<string>(Append);
+            var prog = new Progress<double>(p => _bar.Value = p);
+            try
+            {
+                await System.Threading.Tasks.Task.Run(() => VoiceInstaller.InstallAsync(_lang, log, prog, _cts.Token));
+                _done = true;
+                Append("✓ Seguir a voz está pronto a usar. Carregue em F7 para ligar.");
+                _start.Content = "Concluir";
+                _start.IsEnabled = true;
+                _cancel.Content = "Fechar";
+            }
+            catch (OperationCanceledException)
+            {
+                Append("Cancelado. Nada ficou ativo.");
+                _start.IsEnabled = true;
+                _start.Content = "Tentar outra vez";
+            }
+            catch (Exception ex)
+            {
+                Append("✗ Erro: " + ex.Message);
+                Append("Verifique a ligação à internet e tente outra vez.");
+                Core.Log.Error("Voice install", ex);
+                _start.IsEnabled = true;
+                _start.Content = "Tentar outra vez";
+            }
+            finally
+            {
+                _cts = _done ? _cts : null;
+            }
+        }
+    }
+}

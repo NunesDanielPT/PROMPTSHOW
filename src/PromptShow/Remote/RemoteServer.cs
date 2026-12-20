@@ -20,7 +20,8 @@ namespace PromptShow.Remote
         Start, End, LineBack, LineForward, ScreenBack, ScreenForward,
         Marker, MarkerNext, MarkerPrev,
         Blackout, BlackoutOn, BlackoutOff,
-        Live, LiveOn, LiveOff, OutputsOn, OutputsOff, Cursor, Position
+        Live, LiveOn, LiveOff, OutputsOn, OutputsOff, Cursor, Position,
+        Voice, VoiceOn, VoiceOff
     }
 
     /// <summary>Implemented by the main window. Calls may arrive on any thread.</summary>
@@ -67,6 +68,9 @@ namespace PromptShow.Remote
                 "outputs/off" => (int)RemoteCommand.OutputsOff,
                 "cursor" => (int)RemoteCommand.Cursor,
                 "position" or "goto" => (int)RemoteCommand.Position,
+                "voice" or "voice/toggle" => (int)RemoteCommand.Voice,
+                "voice/on" => (int)RemoteCommand.VoiceOn,
+                "voice/off" => (int)RemoteCommand.VoiceOff,
                 _ => -1
             };
             cmd = (RemoteCommand)Math.Max(0, c);
@@ -288,6 +292,7 @@ namespace PromptShow.Remote
                 {
                     case RemoteCommand.Blackout: cmd = arg != 0 ? RemoteCommand.BlackoutOn : RemoteCommand.BlackoutOff; break;
                     case RemoteCommand.Live: cmd = arg != 0 ? RemoteCommand.LiveOn : RemoteCommand.LiveOff; break;
+                    case RemoteCommand.Voice: cmd = arg != 0 ? RemoteCommand.VoiceOn : RemoteCommand.VoiceOff; break;
                     case RemoteCommand.Play: if (arg == 0) cmd = RemoteCommand.Pause; break;
                     default: if (arg == 0) return; break; // button release
                 }

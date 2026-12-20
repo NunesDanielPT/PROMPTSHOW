@@ -29,6 +29,7 @@
                     <ListBoxItem Tag="Page"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8A5;" Margin="0,0,12,0"/><TextBlock Text="Página e aparência"/></StackPanel></ListBoxItem>
                     <ListBoxItem Tag="Outputs"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Margin="0,0,12,0"/><TextBlock Text="Saídas"/></StackPanel></ListBoxItem>
                     <ListBoxItem Tag="Remote"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8EA;" Margin="0,0,12,0"/><TextBlock Text="Controlo remoto"/></StackPanel></ListBoxItem>
+                    <ListBoxItem Tag="Voice"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE720;" Margin="0,0,12,0"/><TextBlock Text="Seguir a voz"/></StackPanel></ListBoxItem>
                     <ListBoxItem Tag="Keys"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE765;" Margin="0,0,12,0"/><TextBlock Text="Teclas e chaves"/></StackPanel></ListBoxItem>
                     <ListBoxItem Tag="About"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,12,0"/><TextBlock Text="Sobre"/></StackPanel></ListBoxItem>
                 </ListBox>
@@ -67,6 +68,9 @@
                     <CheckBox Content="Pedir confirmação para sair enquanto está ao vivo" IsChecked="{Binding ConfirmExit}"/>
                     <TextBlock Style="{StaticResource Hint}" Text="Se o programa fechar de forma inesperada, ao abrir de novo oferece a recuperação do último guião. Os erros ficam registados em logs."/>
                     <Button Content="Abrir pasta de dados e logs" HorizontalAlignment="Left" Margin="0,6,0,0" Click="OpenDataFolder_Click"/>
+
+                    <TextBlock Text="APRENDER" Style="{StaticResource SectionTitle}" Margin="0,18,0,6"/>
+                    <Button Content="Ver a introdução (como usar o PROMPTSHOW)" HorizontalAlignment="Left" Click="Intro_Click"/>
 
                     <TextBlock Text="ATUALIZAÇÕES" Style="{StaticResource SectionTitle}" Margin="0,18,0,6"/>
                     <CheckBox Content="Ao abrir o programa, procurar atualizações e perguntar se quero instalar" IsChecked="{Binding CheckUpdatesOnStart}"/>
@@ -319,6 +323,44 @@
                 </StackPanel>
             </ScrollViewer>
 
+            <!-- VOICE -->
+            <ScrollViewer x:Name="PanelVoice" VerticalScrollBarVisibility="Auto" Padding="28,22" Visibility="Collapsed">
+                <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock Text="Seguir a voz" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="O programa ouve o apresentador, percebe em que frase do guião ele está e mexe o texto sozinho. Se ele parar de falar, o texto para; se improvisar, o texto espera. Qualquer tecla de transporte (Espaço, setas) devolve-lhe o controlo manual."/>
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,10,0,6">
+                        <StackPanel>
+                            <CheckBox Content="Ativar seguir a voz (tecla F7 liga e desliga)" IsChecked="{Binding VoiceEnabled}" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="VoiceStatus" Style="{StaticResource Hint}" Margin="24,4,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="24,8,0,0">
+                                <Button x:Name="VoiceInstallButton" Content="Descarregar agora" Click="VoiceInstall_Click" Margin="0,0,8,0"/>
+                                <Button x:Name="VoiceRemoveButton" Content="Apagar ficheiros de voz" Click="VoiceRemove_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Style="{StaticResource Hint}" Text="Nada é descarregado enquanto esta opção estiver desligada. Ao ativar, aparece uma janela com o progresso de cada download (motor Vosk + modelo da língua, cerca de 60 MB no total). Depois funciona sem internet."/>
+
+                    <TextBlock Text="ÁUDIO" Style="{StaticResource SectionTitle}"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Língua do apresentador" Width="280" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="VoiceLangCombo" Width="200" HorizontalAlignment="Left" DisplayMemberPath="Label" SelectedValuePath="Lang" SelectedValue="{Binding VoiceLanguage}" SelectionChanged="VoiceLang_SelectionChanged"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Microfone / entrada de áudio" Width="280" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="VoiceDeviceCombo" Width="320" HorizontalAlignment="Left" SelectedIndex="{Binding VoiceDevice}"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Suavidade do movimento" Width="280" VerticalAlignment="Center"/>
+                        <TextBlock DockPanel.Dock="Right" Width="70" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding Value, ElementName=VoiceSmoothSlider, StringFormat={}{0:0.0}}"/>
+                        <Slider x:Name="VoiceSmoothSlider" Minimum="1" Maximum="10" TickFrequency="0.5" IsSnapToTickEnabled="True" Value="{Binding VoiceSmoothing}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" Text="Valores baixos = movimento mais suave; valores altos = acompanha a voz mais depressa."/>
+
+                    <TextBlock Text="DICAS" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Style="{StaticResource Hint}" Text="•  Use o microfone do próprio apresentador (lapela ou headset), não o som da sala.&#x0a;•  Aplausos e música alta fazem o texto parar: é normal, retoma quando ele voltar a falar.&#x0a;•  O reconhecimento só conhece as palavras do guião, por isso é muito mais certeiro do que um ditado normal.&#x0a;•  Pelo Companion: /api/voice/on e /api/voice/off."/>
+                </StackPanel>
+            </ScrollViewer>
+
             <!-- KEYS -->
             <ScrollViewer x:Name="PanelKeys" VerticalScrollBarVisibility="Auto" Padding="28,22" Visibility="Collapsed">
                 <StackPanel MaxWidth="780" HorizontalAlignment="Left">
@@ -375,7 +417,10 @@
                     <TextBlock Margin="0,14,0,0">
                         <Hyperlink NavigateUri="https://github.com/NunesDanielPT/PROMPTSHOW" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource Accent2Brush}">github.com/NunesDanielPT/PROMPTSHOW</Hyperlink>
                     </TextBlock>
-                    <Button Content="Procurar atualizações" HorizontalAlignment="Left" Margin="0,16,0,0" Click="CheckUpdates_Click"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button Content="Procurar atualizações" Click="CheckUpdates_Click" Margin="0,0,8,0"/>
+                        <Button Content="Ver a introdução" Click="Intro_Click"/>
+                    </StackPanel>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,30,0,0" Text="NDI® is a registered trademark of Vizrt NDI AB. Blackmagic Design and DeckLink are trademarks of Blackmagic Design Pty. Ltd."/>
                 </StackPanel>
             </ScrollViewer>
