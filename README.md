@@ -28,6 +28,8 @@ It is designed to be **fast to operate and hard to break**: one keypress jumps t
 | 🎚️ **Smooth engine** | V-synced scrolling with configurable acceleration. Speeds 1–9 on the number row and numpad, fine `+ / −` adjustment, `→` forward and `←` reverse. |
 | 🪞 **Every output its own way** | Horizontal mirror for beam-splitter glass, vertical mirror, rotation, safe area per output, and page aspect 16:9, 9:16 (phone), 4:3, 1:1, 21:9 or custom. |
 | 📺 **Outputs** | Fullscreen screen/HDMI, test window, **NDI®** and **Blackmagic DeckLink / UltraStudio** (SDI/HDMI, scheduled playback). Several outputs can run at once. |
+| 🎙️ **Voice follow** | Press `F7`: the text follows the presenter's voice and stops when they stop. Recognition is offline (Vosk) and only listens for the script's words. The engine (~60 MB) is **downloaded only when you turn it on**, with a live download log. |
+| 🎓 **Guided introduction** | An illustrated walkthrough opens on first launch and can be reopened anytime from the **?** button. It ends with an example script that already has jump keys and a note. |
 | 📱 **Remote control** | A phone remote page on your local network, Companion over HTTP or OSC, and Xbox/XInput gamepads. |
 | 🛟 **Safe for live shows** | Live mode with a protected editor, countdown, blackout, clock and elapsed/remaining time. Autosave with crash recovery, and errors are logged instead of closing the app. |
 | 🔄 **Auto-update** | On startup PROMPTSHOW asks whether to install a new version. It never shows a dialog while you are live. |
@@ -47,6 +49,7 @@ Requirements: Windows 10/11 (64-bit). Everything else is optional:
 | NDI output | [NDI Runtime / NDI Tools](https://ndi.video) (free) |
 | Blackmagic output | Blackmagic Desktop Video 12 or newer |
 | Gamepad | Any XInput (Xbox-compatible) controller |
+| Voice follow | A microphone. The Vosk engine and a Portuguese or English model (~60 MB) are downloaded from *Settings › Voice* when you enable it |
 
 ---
 
@@ -68,6 +71,7 @@ Press **F5** to go live: the keyboard drives the prompter and the editor is lock
 | `F6` | Jump to the editor cursor |
 | `B` | Blackout (hide the text) |
 | `F8` | Outputs on / off |
+| `F7` | Voice follow on / off (Space or the arrows switch back to manual) |
 
 **Editor:** `Ctrl+K` jump key · `Ctrl+M` technical note · `Ctrl+F` find & replace · `Ctrl+[` / `Ctrl+]` font size · `Ctrl+S` save.
 
@@ -86,6 +90,7 @@ line/back  line/forward  screen/back  screen/forward
 marker/1 … marker/N    marker/next  marker/prev
 blackout  blackout/on  blackout/off
 live  live/on  live/off  outputs/on  outputs/off
+voice  voice/on  voice/off
 cursor  position/50
 ```
 
@@ -128,6 +133,7 @@ src/PromptShow/
 ├── Engine/    scroll engine + master prompter page
 ├── Output/    screen windows, NDI, Blackmagic DeckLink, tile renderer
 ├── Remote/    HTTP + phone page, OSC, gamepad
+├── Voice/     on-demand Vosk install, microphone, script alignment
 └── Dialogs/   settings, jump keys, find & replace
 ```
 
@@ -137,4 +143,4 @@ src/PromptShow/
 
 Developed by **Daniel Nunes** — [github.com/NunesDanielPT](https://github.com/NunesDanielPT) · part of **ShowKit**.
 
-<sub>NDI® is a registered trademark of Vizrt NDI AB. Blackmagic Design and DeckLink are trademarks of Blackmagic Design Pty. Ltd. PDF text extraction by [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0).</sub>
+<sub>NDI® is a registered trademark of Vizrt NDI AB. Blackmagic Design and DeckLink are trademarks of Blackmagic Design Pty. Ltd. PDF text extraction by [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0). Speech recognition by [Vosk](https://alphacephei.com/vosk) (Apache-2.0), downloaded on demand. Audio input by [NAudio](https://github.com/naudio/NAudio) (MIT).</sub>
